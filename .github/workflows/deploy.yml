@@ -36,7 +36,6 @@ jobs:
           VITE_YANDEX_MAPS_KEY: ${{ vars.VITE_YANDEX_MAPS_KEY }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_OPEN_ACCESS: ${{ vars.VITE_OPEN_ACCESS }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

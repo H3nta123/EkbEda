@@ -11,7 +11,7 @@ import type { Filters, Kind, Place, Slot } from './types'
 export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) {
   const shared = useShared(backend)
   const { user, profiles, reviews, wish, custom } = shared
-  const me = (user?.slot && profiles[user.slot] ? user.slot : null) ?? (['a', 'b'] as Slot[]).find(k => user && !backend.open && profiles[k]?.uid === user.id) ?? null
+  const me = (['a', 'b'] as Slot[]).find(k => user && profiles[k]?.uid === user.id) ?? null
   const [base, setBase] = useState<Place[]>([])
   const [filters, setFilters] = useState<Filters>({ q: '', k: [], v: 'all' })
   const [query, setQuery] = useState('')
@@ -78,7 +78,7 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
           <div className="glass pointer-events-auto ml-auto flex h-13 items-center gap-1.5 rounded-2xl pr-1.5 pl-2">
             <span className="flex -space-x-3">{(['a', 'b'] as Slot[]).map(k => profiles[k] && <span key={k} className="rounded-full ring-[2.5px] ring-white dark:ring-ink"><Avatar name={profiles[k]!.name} color={SLOT_COLOR[k]} /></span>)}</span>
             <span className="hidden px-1.5 font-semibold md:inline">{profiles[me]?.name}</span>
-            <button className="btn min-h-10 bg-transparent px-3 text-sm text-stone-500 dark:bg-transparent" onClick={() => backend.signOut()} aria-label={backend.open ? 'Сменить человека' : 'Выйти'}><Icon name="out" size={18} /><span className="hidden md:inline">{backend.open ? 'Сменить' : 'Выйти'}</span></button>
+            <button className="btn min-h-10 bg-transparent px-3 text-sm text-stone-500 dark:bg-transparent" onClick={() => backend.signOut()} aria-label="Выйти"><Icon name="out" size={18} /><span className="hidden md:inline">Выйти</span></button>
           </div>
         </header>
 

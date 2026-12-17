@@ -23,7 +23,6 @@ export function Auth({ backend, shared, count }: Props) {
         </div>
         <div className="glass rounded-[28px] p-6 md:p-8">
           {!shared.ready ? <p className="text-stone-500">Подключаемся…</p>
-            : backend.open ? <Pick backend={backend} shared={shared} />
             : !shared.user ? <SignIn backend={backend} />
             : <Claim backend={backend} shared={shared} />}
           {backend.demo && <p className="mt-5 rounded-2xl bg-sun/20 px-4 py-3 text-sm text-ink dark:text-stone-100">Демо-режим: ключи Supabase не заданы, поэтому подойдёт любой логин латиницей, а данные пропадут после перезагрузки.</p>}
@@ -59,35 +58,6 @@ function SignIn({ backend }: { backend: Backend }) {
       <Err>{error}</Err>
       <button className="btn btn-pri min-h-12 text-base" disabled={busy}>Войти</button>
     </form>
-  )
-}
-
-/** Open mode: no accounts. Tap your name, or give one to a free profile. */
-function Pick({ backend, shared }: { backend: Backend; shared: Shared }) {
-  const { busy, error, run } = useSubmit()
-  const submit = (e: FormEvent<HTMLFormElement>, k: Slot) => {
-    e.preventDefault()
-    const name = String(new FormData(e.currentTarget).get('name')).trim().slice(0, 20)
-    if (name) run(() => backend.claim(k, name))
-  }
-  return (
-    <div className="grid gap-3">
-      <h2 className="mb-1 text-2xl font-extrabold tracking-tight">Кто вы?</h2>
-      {(['a', 'b'] as Slot[]).map(k => {
-        const p = shared.profiles[k]
-        return p
-          ? <button key={k} onClick={() => backend.pick(k)}
-              className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl bg-black/4 p-3 text-left transition hover:bg-black/8 dark:bg-white/6 dark:hover:bg-white/10">
-              <Avatar name={p.name} color={SLOT_COLOR[k]} big /><b className="text-lg">{p.name}</b>
-              <span className="ml-auto font-semibold text-rho">Это я</span>
-            </button>
-          : <form key={k} onSubmit={e => submit(e, k)} className="flex items-center gap-2 rounded-2xl bg-black/4 p-3 dark:bg-white/6">
-              <input className="field" id={'name-' + k} name="name" maxLength={20} required placeholder={k === 'a' ? 'Ваше имя' : 'Имя второго'} aria-label="Имя" />
-              <button className="btn btn-pri shrink-0" disabled={busy}>Это я</button>
-            </form>
-      })}
-      <Err>{error}</Err>
-    </div>
   )
 }
 

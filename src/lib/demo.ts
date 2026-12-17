@@ -8,8 +8,6 @@ export function demoBackend(): Backend {
   const wait = () => new Promise(r => setTimeout(r, 150))
   return {
     demo: true,
-    open: false,
-    pick() {},
     get: s.get,
     subscribe: s.subscribe,
     async signIn(login) {
