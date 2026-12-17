@@ -8,7 +8,7 @@
     "strict": true,
     "noUnusedLocals": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "vitest/config"]
+    "types": ["vitest/config"]
   },
   "include": ["src", "vite.config.ts"]
 }

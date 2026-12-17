@@ -1,13 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import 'leaflet/dist/leaflet.css'
 import '@fontsource-variable/onest'
-import './styles.css'
-import { App, type Saved } from './App'
-import { hot } from './lib/claude'
+import './index.css'
+import { App } from './App'
+import { demoBackend } from './lib/demo'
+import { supabaseBackend } from './lib/supabase'
 
-const start = (saved: unknown) =>
-  createRoot(document.getElementById('root')!).render(<StrictMode><App saved={(saved ?? {}) as Saved} /></StrictMode>)
+const env = import.meta.env
+const backend = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY
+  ? supabaseBackend(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
+  : demoBackend()
 
-const h = hot()
-h?.ready ? h.ready(start) : start(h?.data)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode><App backend={backend} mapKey={env.VITE_YANDEX_MAPS_KEY} /></StrictMode>,
+)

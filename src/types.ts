@@ -9,8 +9,3 @@ export interface Profile { uid: string; name: string }
 export type Profiles = Record<Slot, Profile | null>
 export type Visit = 'all' | 'been' | 'wish' | 'new'
 export interface Filters { q: string; k: Kind | 'all'; v: Visit }
-
-export interface CityMap {
-  m: number[][]; s: number[][]; t: number[][]; r: number[][]; w: number[][]; g: number[][]
-  l: [string, number, number][]
-}

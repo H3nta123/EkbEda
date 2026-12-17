@@ -7,39 +7,50 @@ interface Props {
   all: Place[]; list: Place[]; byView: boolean; reviews: Reviews; wish: Set<string>; profiles: Profiles
   filters: Filters; setFilters: (f: Filters) => void; onPick: (id: string) => void; onAdd: () => void
 }
-const name = (p: Profiles, k: Slot) => p[k]?.name || '…'
 const PAGE = 40
 
 export function Home({ all, list, byView, reviews, wish, profiles, filters, setFilters, onPick, onAdd }: Props) {
   const [more, setMore] = useState(PAGE)
   const n = all.length, been = all.filter(p => reviews[p.id]).length, wishing = all.filter(p => wish.has(p.id) && !reviews[p.id]).length
-  const mine = (k: Slot) => Object.values(reviews).map(r => r[k]?.r ?? 0).filter(x => x > 0)
+  const stars = (k: Slot) => Object.values(reviews).map(r => r[k]?.r ?? 0).filter(x => x > 0)
   const set = (f: Partial<Filters>) => { setMore(PAGE); setFilters({ ...filters, ...f }) }
   const empty = filters.v === 'been' ? ['Пока ни одного отзыва', 'Откройте любое место и поставьте оценку.']
     : filters.v === 'wish' ? ['Список «Хотим» пуст', 'Отмечайте места сердечком, чтобы не забыть.']
     : ['Здесь ничего не нашлось', 'Сдвиньте карту или измените поиск.']
 
   return (
-    <div id="home">
-      <div className="prog">
-        <h1>{been} <span>из {n}</span></h1>
-        <p>{been ? `Столько мест мы уже попробовали${wishing ? `, и ещё ${wishing} ${plural(wishing, 'ждёт', 'ждут', 'ждут')} нас` : ''}.` : 'Выберите место на карте и сходите туда вдвоём.'}</p>
-        <div className="meter" aria-hidden="true"><i style={{ width: `${n ? been / n * 100 : 0}%` }} /><i style={{ width: `${n ? wishing / n * 100 : 0}%` }} /></div>
-        <div className="duo">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-5 pt-5 pb-4 md:px-6 md:pt-6">
+        <p className="text-[44px] leading-none font-extrabold tracking-[-.045em] md:text-[56px]">
+          {been}<span className="text-2xl font-semibold tracking-tight text-stone-400 md:text-3xl"> из {n}</span>
+        </p>
+        <p className="mt-2 text-stone-600 dark:text-stone-300">
+          {been ? `мест мы уже попробовали${wishing ? `, и ещё ${wishing} ${plural(wishing, 'ждёт', 'ждут', 'ждут')} нас` : ''}` : 'Выберите место на карте и сходите туда вдвоём'}
+        </p>
+        <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-black/6 dark:bg-white/8" aria-hidden="true">
+          <i className="bg-rho transition-[width] duration-700" style={{ width: `${n ? been / n * 100 : 0}%` }} />
+          <i className="bg-mal transition-[width] duration-700" style={{ width: `${n ? wishing / n * 100 : 0}%` }} />
+        </div>
+        <div className="mt-4 hidden grid-cols-2 gap-2 md:grid">
           {(['a', 'b'] as Slot[]).map(k => {
-            const v = mine(k)
+            const v = stars(k), nm = profiles[k]?.name || 'Пока никого'
             return (
-              <div key={k}><Avatar name={name(profiles, k)} color={SLOT_COLOR[k]} />
-                <span><b>{v.length ? score(v.reduce((a, b) => a + b) / v.length) : '—'}</b><small>{name(profiles, k)}, {v.length} {plural(v.length, 'отзыв', 'отзыва', 'отзывов')}</small></span>
+              <div key={k} className="flex items-center gap-3 rounded-2xl bg-black/4 p-3 dark:bg-white/6">
+                <Avatar name={nm} color={SLOT_COLOR[k]} />
+                <span className="min-w-0">
+                  <b className="block text-xl leading-tight font-extrabold tracking-tight">{v.length ? score(v.reduce((a, b) => a + b) / v.length) : '—'}</b>
+                  <small className="block truncate text-[13px] text-stone-500">{nm}, {v.length} {plural(v.length, 'отзыв', 'отзыва', 'отзывов')}</small>
+                </span>
               </div>)
           })}
         </div>
       </div>
-      <div className="filters">
+
+      <div className="grid gap-2 px-5 pb-3 md:px-6">
         <div className="seg" role="group" aria-label="Тип заведения">
           {([['all', 'Все'], ...Object.entries(KINDS).map(([k, v]) => [k, v.many])] as [Kind | 'all', string][]).map(([k, t]) => (
             <button key={k} aria-pressed={filters.k === k} onClick={() => set({ k })}>
-              {k !== 'all' && <span className="dot" style={{ background: KINDS[k].color }} />}{t}
+              {k !== 'all' && <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: KINDS[k].color }} />}{t}
             </button>))}
         </div>
         <div className="seg" role="group" aria-label="Статус">
@@ -47,23 +58,30 @@ export function Home({ all, list, byView, reviews, wish, profiles, filters, setF
             <button key={v} aria-pressed={filters.v === v} onClick={() => set({ v })}>{t}</button>))}
         </div>
       </div>
-      <div className="lhead">
+
+      <div className="flex items-center justify-between gap-2 border-t border-black/6 px-5 py-2.5 text-sm text-stone-500 md:px-6 dark:border-white/8">
         <span>{list.length} {plural(list.length, 'место', 'места', 'мест')}{byView ? ' на экране' : ''}</span>
-        <button onClick={onAdd}>Нет в списке? Добавить</button>
+        <button className="inline-flex min-h-9 cursor-pointer items-center gap-1 font-semibold text-rho" onClick={onAdd}><Icon name="plus" size={16} /> Добавить своё</button>
       </div>
-      <div id="list">
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-3">
         {list.length ? <>
           {list.slice(0, more).map(p => {
             const a = avg(reviews, p.id)
             return (
-              <button className="it" key={p.id} onClick={() => onPick(p.id)}>
-                <span className="kd" style={{ color: KINDS[p.c].color }}><Icon name={p.c} size={20} /></span>
-                <span><strong>{p.n}</strong><small>{[KINDS[p.c].one, p.k, p.a].filter(Boolean).join(', ')}</small></span>
-                {a ? <span className="sc">{score(a)}</span> : wish.has(p.id) ? <span className="sc w">хотим</span> : null}
+              <button key={p.id} onClick={() => onPick(p.id)}
+                className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-black/4 dark:hover:bg-white/6">
+                <span className="grid size-10 place-items-center rounded-xl" style={{ color: KINDS[p.c].color, background: KINDS[p.c].color + '1f' }}><Icon name={p.c} size={20} /></span>
+                <span className="min-w-0">
+                  <strong className="block truncate font-semibold">{p.n}</strong>
+                  <small className="block truncate text-[13px] text-stone-500">{[KINDS[p.c].one, p.k, p.a].filter(Boolean).join(', ')}</small>
+                </span>
+                {a ? <span className="text-lg font-extrabold text-rho">{score(a)}</span>
+                  : wish.has(p.id) ? <span className="rounded-full bg-mal/12 px-2.5 py-1 text-xs font-bold text-mal">хотим</span> : null}
               </button>)
           })}
-          {list.length > more && <button className="btn more" onClick={() => setMore(more + PAGE)}>Показать ещё</button>}
-        </> : <div className="empty"><b>{empty[0]}</b>{empty[1]}</div>}
+          {list.length > more && <button className="btn mx-auto mt-2 flex" onClick={() => setMore(more + PAGE)}>Показать ещё</button>}
+        </> : <div className="px-5 py-8 text-center text-stone-500"><b className="mb-1.5 block text-lg text-ink dark:text-white">{empty[0]}</b>{empty[1]}</div>}
       </div>
     </div>
   )

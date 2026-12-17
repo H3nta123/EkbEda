@@ -1,5 +1,4 @@
-import type { DocSnap } from './claude'
-import type { Filters, Kind, Place, Profiles, Review, Reviews, Slot } from '../types'
+import type { Filters, Kind, Place, Profiles, Reviews, Slot } from '../types'
 
 export const KINDS: Record<Kind, { one: string; many: string; color: string }> = {
   coffee: { one: 'Кофейня', many: 'Кофейни', color: '#a0623a' },
@@ -27,35 +26,34 @@ export function matches(p: Place, f: Filters, rev: Reviews, wish: Set<string>): 
   return [p.n, p.a, p.k, r?.a?.t, r?.b?.t].join(' ').toLowerCase().includes(f.q.trim().toLowerCase())
 }
 
-/* ---- parsing what comes from the shared db: other people's data, so validate every field ---- */
+/* ---- rows from the database (constraints live in supabase/schema.sql; still checked here) ---- */
 
-export function parseReviews(docs: DocSnap[]): Reviews {
+export interface ReviewRow { place: string; slot: string; stars: number; body: string | null; visited: string | null }
+export interface ProfileRow { slot: string; user_id: string; name: string }
+export interface PlaceRow { id: string; name: string; kind: string; address: string | null; lat: number; lng: number }
+
+const isSlot = (s: unknown): s is Slot => s === 'a' || s === 'b'
+
+export function toReviews(rows: ReviewRow[]): Reviews {
   const out: Reviews = {}
-  for (const d of docs) {
-    const v = d.data() as Record<string, unknown> | undefined
-    if (!v || typeof v.p !== 'string' || (v.s !== 'a' && v.s !== 'b')) continue
-    const r: Review = { r: Math.max(0, Math.min(5, Math.round(Number(v.r) || 0))), t: str(v.t), d: str(v.d, 10) }
-    ;(out[v.p] ??= {})[v.s] = r
+  for (const v of rows) {
+    if (typeof v.place !== 'string' || !isSlot(v.slot)) continue
+    ;(out[v.place] ??= {})[v.slot] = { r: Math.max(0, Math.min(5, Math.round(Number(v.stars) || 0))), t: str(v.body), d: str(v.visited, 10) }
   }
   return out
 }
 
-export function parseProfiles(docs: DocSnap[]): Profiles {
+export function toProfiles(rows: ProfileRow[]): Profiles {
   const out: Profiles = { a: null, b: null }
-  for (const d of docs) {
-    const v = d.data() as Record<string, unknown> | undefined
-    if ((d.id === 'a' || d.id === 'b') && typeof v?.uid === 'string' && typeof v.name === 'string' && v.name.trim())
-      out[d.id] = { uid: v.uid, name: v.name.trim().slice(0, 20) }
-  }
+  for (const v of rows) if (isSlot(v.slot) && typeof v.user_id === 'string' && str(v.name).trim()) out[v.slot] = { uid: v.user_id, name: str(v.name, 20).trim() }
   return out
 }
 
-export function parseCustom(docs: DocSnap[]): Place[] {
-  return docs.flatMap(d => {
-    const v = d.data() as Record<string, unknown> | undefined
-    const y = Number(v?.y), x = Number(v?.x), n = str(v?.n, 80).trim()
-    if (!v || !n || !Number.isFinite(y) || !Number.isFinite(x)) return []
-    return [{ id: 'u' + d.id, n, c: isKind(v.c) ? v.c : 'cafe', a: str(v.a, 120), y, x }]
+export function toPlaces(rows: PlaceRow[]): Place[] {
+  return rows.flatMap(v => {
+    const y = Number(v.lat), x = Number(v.lng), n = str(v.name, 80).trim()
+    if (!n || !Number.isFinite(y) || !Number.isFinite(x)) return []
+    return [{ id: 'u' + v.id, n, c: isKind(v.kind) ? v.kind : 'cafe', a: str(v.address, 120), y, x }]
   })
 }
 
@@ -82,6 +80,7 @@ export function longDate(s: string) {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s)
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 export const yandexUrl = (p: Place) =>
   `https://yandex.ru/maps/?ll=${p.x},${p.y}&z=18&text=${encodeURIComponent(`${p.n}${p.a ? ', ' + p.a : ''}, Екатеринбург`)}`
 export const newId = () => (crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 20)

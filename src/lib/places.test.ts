@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { avg, hours, matches, parseCustom, parseProfiles, parseReviews, plural, today } from './places'
+import { avg, escapeHtml, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
 import type { Place } from '../types'
 
-const snap = (id: string, v: unknown) => ({ id, exists: true, data: () => v })
 const cafe: Place = { id: 'n1', n: 'Кофейня Утро', c: 'coffee', y: 56.8, x: 60.6, a: 'Вайнера 9' }
 
 describe('reviews', () => {
-  const rev = parseReviews([
-    snap('n1__a', { p: 'n1', s: 'a', r: 4, t: 'раф', d: '2026-12-01' }),
-    snap('n1__b', { p: 'n1', s: 'b', r: 9, t: 42 }),
-    snap('bad', { p: 'n2', s: 'c', r: 5 }),
+  const rev = toReviews([
+    { place: 'n1', slot: 'a', stars: 4, body: 'раф', visited: '2026-12-01' },
+    { place: 'n1', slot: 'b', stars: 9, body: null, visited: null },
+    { place: 'n2', slot: 'c', stars: 5, body: '', visited: null },
   ])
   it('keeps valid rows, clamps stars, drops unknown slots', () => {
     expect(rev.n1.a).toEqual({ r: 4, t: 'раф', d: '2026-12-01' })
@@ -29,11 +28,12 @@ describe('reviews', () => {
   })
 })
 
-it('parses profiles and custom places defensively', () => {
-  expect(parseProfiles([snap('a', { uid: 'u1', name: ' Дима ' }), snap('z', { uid: 'u2', name: 'X' }), snap('b', { uid: 1 })]))
+it('maps profile and place rows defensively', () => {
+  expect(toProfiles([{ slot: 'a', user_id: 'u1', name: ' Дима ' }, { slot: 'z', user_id: 'u2', name: 'X' }, { slot: 'b', user_id: 'u3', name: '  ' }]))
     .toEqual({ a: { uid: 'u1', name: 'Дима' }, b: null })
-  expect(parseCustom([snap('x1', { n: 'Бар', c: 'pub', y: '56.8', x: 60.6 }), snap('x2', { n: '', y: 1, x: 1 })]))
+  expect(toPlaces([{ id: 'x1', name: 'Бар', kind: 'pub', address: null, lat: 56.8, lng: 60.6 }, { id: 'x2', name: '', kind: 'cafe', address: '', lat: 1, lng: 1 }]))
     .toEqual([{ id: 'ux1', n: 'Бар', c: 'cafe', a: '', y: 56.8, x: 60.6 }])
+  expect(escapeHtml('<img src=x onerror="a">')).toBe('&#60;img src=x onerror=&#34;a&#34;&#62;')
 })
 
 it('formats Russian plurals, hours and the local date', () => {

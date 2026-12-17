@@ -8,10 +8,12 @@ const P = {
   route: <><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" /></>,
   back: <path d="M15 5l-7 7 7 7" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  out: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />,
 }
 export type IconName = keyof typeof P
 
-/** Kind icons as markup: Leaflet divIcons (outside React) use them too. Constants only, never data. */
+/** Kind icons as markup: Yandex placemark layouts (outside React) use them too. Constants only, never data. */
 const kindPaths: Record<Kind, string> = {
   coffee: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9Z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/>',
   cafe: '<path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M12 5v4M8 7v2M16 7v2"/>',
@@ -22,16 +24,18 @@ export const kindSvg = (k: Kind, size = 16) => `<svg width="${size}" height="${s
 
 export const Icon = ({ name, size = 18 }: { name: IconName | Kind; size?: number }) =>
   name in kindPaths
-    ? <span className="kicon" dangerouslySetInnerHTML={{ __html: kindSvg(name as Kind, size) }} />
+    ? <span className="inline-flex" dangerouslySetInnerHTML={{ __html: kindSvg(name as Kind, size) }} />
     : <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[name as IconName]}</svg>
 
-export const Mark = () => (
-  <svg className="mark" viewBox="0 0 32 32" aria-hidden="true">
+export const Mark = ({ size = 32 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
     <path d="M16 2C9.4 2 4 7.2 4 13.6 4 22 16 30 16 30s12-8 12-16.4C28 7.2 22.6 2 16 2Z" fill="#f0416f" />
     <circle cx="12.5" cy="13" r="4.5" fill="#fff" /><circle cx="19.5" cy="13" r="4.5" fill="#fff" fillOpacity=".75" />
   </svg>
 )
 
-export const Avatar = ({ name, color, size }: { name: string; color: string; size?: number }) => (
-  <span className="ava" style={{ background: color, ...(size ? { width: size, height: size, fontSize: size * 0.42 } : {}) }}>{name[0] || '?'}</span>
+export const Avatar = ({ name, color, big }: { name: string; color: string; big?: boolean }) => (
+  <span className={`grid shrink-0 place-items-center rounded-full font-extrabold text-white ${big ? 'size-13 text-xl' : 'size-9 text-[15px]'}`} style={{ background: color }}>
+    {name[0]?.toUpperCase() || '?'}
+  </span>
 )
