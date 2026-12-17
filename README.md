@@ -1,35 +1,51 @@
 # Наши места — трекер кафе Екатеринбурга
 
-Сайт для двоих: все кафе, кофейни и рестораны города на карте, каждый ставит свою оценку и пишет отзыв.
-Живёт как артефакт Claude: публикуется собранная папка `dist/`, отзывы, профили и списки хранятся в его базе `db`,
-вход привязан к аккаунту Claude (возможность `user`).
+Сайт для двоих: все кафе, кофейни и рестораны города на Яндекс Карте, вход по почте,
+у каждого своя оценка и отзыв, общий список «Хотим сходить».
 
 ## Стек
 
-Vite + React 19 + TypeScript, карта на Leaflet через react-leaflet (векторная, из своих JSON — внешние тайлы
-в артефакте заблокированы), шрифт Onest из @fontsource, тесты на Vitest.
+Vite + React 19 + TypeScript, Tailwind CSS 4, Яндекс Карты JS API 2.1, Supabase (вход и база), Vitest.
+Без ключей Supabase сайт работает в демо-режиме: войти можно с любой почтой, данные живут до перезагрузки.
 
 ```
 npm install
-npm test          # логика: оценки, фильтры, разбор данных из базы, форматирование
-npm run build     # → dist/, его файлы публикуются в артефакт
-npm run dev       # локально: база и вход недоступны вне claude.ai
+npm run dev       # http://localhost:5173
+npm test
+npm run build     # → dist/
 ```
 
+Ключи кладутся в `.env.local` (в git не попадает), образец в `.env.example`.
+
 Код: `src/App.tsx` (состояние и раскладка), `src/components/` (карта, вход, панель, карточка места),
-`src/lib/useCloud.ts` (подписки на базу), `src/lib/places.ts` (чистая логика + проверка всего, что приходит из базы).
+`src/lib/supabase.ts` и `src/lib/demo.ts` (два хранилища за одним интерфейсом из `src/lib/backend.ts`),
+`src/lib/places.ts` (логика и проверка того, что приходит из базы), `supabase/schema.sql` (таблицы и права).
+
+## Запуск в интернете: один раз
+
+1. **Яндекс Карты.** Ключ JavaScript API уже есть. В кабинете разработчика у ключа откройте
+   «Ограничения по HTTP Referer» и добавьте `localhost`, `127.0.0.1` и адрес сайта
+   (для GitHub Pages это `ВАШ-ЛОГИН.github.io`). Бесплатный тариф даёт 100 загрузок карты в сутки.
+2. **Supabase** (supabase.com, бесплатный проект):
+   - SQL Editor → вставить `supabase/schema.sql` → Run;
+   - Authentication → URL Configuration → Site URL: адрес сайта;
+   - Project Settings → API: скопировать Project URL и ключ `anon public`.
+   - По желанию: Authentication → Sign In / Providers → Email → выключить «Confirm email»,
+     тогда регистрация пройдёт без письма.
+3. **GitHub:** создать репозиторий, отправить туда этот проект (ветку `main`), затем
+   - Settings → Pages → Source: **GitHub Actions**;
+   - Settings → Secrets and variables → Actions → **Variables**: `VITE_YANDEX_MAPS_KEY`,
+     `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+   После каждого пуша в `main` сайт пересобирается сам (`.github/workflows/deploy.yml`).
+4. Каждый из вас открывает сайт, создаёт аккаунт и вводит своё имя. Третий человек
+   зарегистрироваться сможет, но внутрь не попадёт: профилей только два.
 
 ## Данные (OpenStreetMap, © участники OSM, ODbL)
 
-Готовые файлы — `public/places.json`, `public/map.json`, `public/map-detail.json`. Сырые выгрузки лежат в `data/raw/` (в git не попадают). Запросы к `https://overpass-api.de/api/interpreter`:
-
-- `venues.json` — `[out:json];nwr["amenity"~"^(cafe|restaurant)$"]["name"](56.70,60.42,56.94,60.80);out center tags;`
-- `ekb.json` — дороги motorway…tertiary, `natural=water`, `waterway=river` в bbox `56.74,60.45,56.93,60.78`, `out geom;`
-- `detail.json` — дороги residential/unclassified/living_street/pedestrian, парки и леса там же, `out geom;`
-- `places.json` — `node["place"~"^(suburb|quarter|neighbourhood)$"]` там же, `out;`
-
-Пересборка:
+`public/places.json` собирается из выгрузки Overpass API (`data/raw/venues.json`, в git не попадает):
 
 ```
-npm run data
+[out:json];nwr["amenity"~"^(cafe|restaurant)$"]["name"](56.70,60.42,56.94,60.80);out center tags;
 ```
+
+Пересборка: `npm run data`.

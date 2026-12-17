@@ -48,7 +48,7 @@ export function YandexMap({ apiKey, places, reviews, wish, selected, adding, onP
     loadYmaps(apiKey).then(ym => {
       if (dead || !el.current) return
       map = new ym.Map(el.current, { center: [56.836, 60.605], zoom: 13, controls: [] },
-        { suppressMapOpenBlock: true, minZoom: 10, restrictMapArea: [[56.55, 60.15], [57.1, 61.05]], yandexMapDisablePoiInteractivity: true })
+        { suppressMapOpenBlock: true, autoFitToViewport: 'always', minZoom: 10, restrictMapArea: [[56.55, 60.15], [57.1, 61.05]], yandexMapDisablePoiInteractivity: true })
       map.controls.add('zoomControl', { size: 'small', position: { right: 16, top: 84 } })
       map.controls.add('geolocationControl', { position: { right: 16, top: 160 } })
       const om = new ym.ObjectManager({ clusterize: false })
