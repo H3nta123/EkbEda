@@ -16,7 +16,7 @@ export function avg(rev: Reviews, id: string): number {
 }
 
 export function matches(p: Place, f: Filters, rev: Reviews, wish: Set<string>): boolean {
-  if (f.k !== 'all' && p.c !== f.k) return false
+  if (f.k.length && !f.k.includes(p.c)) return false
   const been = !!rev[p.id]
   if (f.v === 'been' && !been) return false
   if (f.v === 'wish' && !wish.has(p.id)) return false

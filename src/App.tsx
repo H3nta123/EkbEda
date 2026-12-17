@@ -13,7 +13,7 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
   const { user, profiles, reviews, wish, custom } = shared
   const me = (['a', 'b'] as Slot[]).find(k => user && profiles[k]?.uid === user.id) ?? null
   const [base, setBase] = useState<Place[]>([])
-  const [filters, setFilters] = useState<Filters>({ q: '', k: 'all', v: 'all' })
+  const [filters, setFilters] = useState<Filters>({ q: '', k: [], v: 'all' })
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState<string | null>(null)
   const [view, setView] = useState<{ b: [LatLng, LatLng]; c: LatLng } | null>(null)

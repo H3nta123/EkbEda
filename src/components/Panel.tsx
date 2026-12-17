@@ -47,11 +47,18 @@ export function Home({ all, list, byView, reviews, wish, profiles, filters, setF
       </div>
 
       <div className="grid gap-2 px-5 pb-3 md:px-6">
-        <div className="seg" role="group" aria-label="Тип заведения">
-          {([['all', 'Все'], ...Object.entries(KINDS).map(([k, v]) => [k, v.many])] as [Kind | 'all', string][]).map(([k, t]) => (
-            <button key={k} aria-pressed={filters.k === k} onClick={() => set({ k })}>
-              {k !== 'all' && <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: KINDS[k].color }} />}{t}
-            </button>))}
+        <div className="seg" role="group" aria-label="Тип заведения: можно выбрать несколько">
+          <button aria-pressed={!filters.k.length} onClick={() => set({ k: [] })}>Все</button>
+          {(Object.keys(KINDS) as Kind[]).map(k => {
+            const on = filters.k.includes(k)
+            // toggling the last one off, or all three on, is the same as "Все"
+            const next = on ? filters.k.filter(x => x !== k) : [...filters.k, k]
+            return (
+              <button key={k} aria-pressed={on} onClick={() => set({ k: next.length === 3 ? [] : next })}>
+                <span className="mr-1.5 inline-grid size-3.5 place-items-center rounded-[5px] align-[-2px] text-[10px] leading-none text-white"
+                  style={on ? { background: KINDS[k].color } : { boxShadow: `inset 0 0 0 2px ${KINDS[k].color}` }}>{on ? '✓' : ''}</span>{KINDS[k].many}
+              </button>)
+          })}
         </div>
         <div className="seg" role="group" aria-label="Статус">
           {([['all', 'Все'], ['been', 'Были'], ['wish', 'Хотим'], ['new', 'Не были']] as [Visit, string][]).map(([v, t]) => (

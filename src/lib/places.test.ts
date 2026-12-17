@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avg, escapeHtml, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
-import type { Place } from '../types'
+import type { Kind, Place } from '../types'
 
 const cafe: Place = { id: 'n1', n: 'Кофейня Утро', c: 'coffee', y: 56.8, x: 60.6, a: 'Вайнера 9' }
 
@@ -20,11 +20,12 @@ describe('reviews', () => {
     expect(avg(rev, 'n9')).toBe(0)
   })
   it('filters by visit status and searches review text', () => {
-    const f = { q: '', k: 'all' as const, v: 'been' as const }
+    const f = { q: '', k: [] as Kind[], v: 'been' as const }
     expect(matches(cafe, f, rev, new Set())).toBe(true)
     expect(matches(cafe, { ...f, v: 'new' }, rev, new Set())).toBe(false)
     expect(matches(cafe, { ...f, v: 'all', q: 'РАФ' }, rev, new Set())).toBe(true)
-    expect(matches(cafe, { ...f, v: 'all', k: 'rest' }, rev, new Set())).toBe(false)
+    expect(matches(cafe, { ...f, v: 'all', k: ['rest'] }, rev, new Set())).toBe(false)
+    expect(matches(cafe, { ...f, v: 'all', k: ['rest', 'coffee'] }, rev, new Set())).toBe(true)
   })
 })
 

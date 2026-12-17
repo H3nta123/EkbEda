@@ -8,4 +8,5 @@ export type Reviews = Record<string, Partial<Record<Slot, Review>>>
 export interface Profile { uid: string; name: string }
 export type Profiles = Record<Slot, Profile | null>
 export type Visit = 'all' | 'been' | 'wish' | 'new'
-export interface Filters { q: string; k: Kind | 'all'; v: Visit }
+/** k: the kinds to show; empty means all of them. */
+export interface Filters { q: string; k: Kind[]; v: Visit }
