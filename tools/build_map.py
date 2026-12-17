@@ -1,8 +1,8 @@
-"""Builds site/map.js (base city map) and site/map-detail.js (small streets) from OSM dumps in data/raw.
+"""Builds public/map.json (base city map) and public/map-detail.json (small streets) from OSM dumps in data/raw.
 Run: python tools/build_map.py   (raw dumps come from the Overpass queries in README.md)"""
 import json, os
 ROOT = os.path.join(os.path.dirname(__file__), '..')
-RAW, SITE = os.path.join(ROOT, 'data', 'raw'), os.path.join(ROOT, 'site')
+RAW, OUT = os.path.join(ROOT, 'data', 'raw'), os.path.join(ROOT, 'public')
 load = lambda f: json.load(open(os.path.join(RAW, f), encoding='utf-8'))['elements']
 
 def dp(pts, eps):  # Douglas-Peucker
@@ -39,6 +39,6 @@ for e in load('detail.json'):
     elif t.get('leisure') == 'park' or t.get('landuse') == 'forest' or t.get('natural') == 'wood': M['g'] += polys(e, 4e-6)
 M['l'] = [[e['tags']['name'], round(e['lat'], 4), round(e['lon'], 4)] for e in load('places.json') if e['tags'].get('place') == 'suburb'] + [['Центр', 56.838, 60.603]]
 
-for name, var, obj in (('map.js', 'EKB', M), ('map-detail.js', 'EKB_X', D)):
-    open(os.path.join(SITE, name), 'w', encoding='utf-8').write(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';')
+for name, obj in (('map.json', M), ('map-detail.json', D)):
+    open(os.path.join(OUT, name), 'w', encoding='utf-8').write(json.dumps(obj, ensure_ascii=False, separators=(',', ':')))
 print({k: len(v) for k, v in {**M, **D}.items()})

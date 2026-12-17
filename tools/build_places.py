@@ -1,4 +1,4 @@
-"""Builds site/places.json: every named cafe, coffee shop and restaurant in Ekaterinburg from data/raw/venues.json (OSM)."""
+"""Builds public/places.json: every named cafe, coffee shop and restaurant in Ekaterinburg from data/raw/venues.json (OSM)."""
 import json, os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 src = json.load(open(os.path.join(ROOT, 'data', 'raw', 'venues.json'), encoding='utf-8'))['elements']
@@ -35,6 +35,6 @@ for e in src:
 
 out.sort(key=lambda p: p['n'].lower())
 assert len({p['id'] for p in out}) == len(out), 'ids must be unique: reviews are keyed by them'
-with open(os.path.join(ROOT, 'site', 'places.json'), 'w', encoding='utf-8') as f:
+with open(os.path.join(ROOT, 'public', 'places.json'), 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(p, ensure_ascii=False, separators=(',', ':')) for p in out) + '\n]\n')
 print(len(out), {k: sum(p['c'] == k for p in out) for k in ('coffee', 'cafe', 'rest')})
