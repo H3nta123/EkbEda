@@ -1,4 +1,5 @@
 import { createClient, type Session } from '@supabase/supabase-js'
+import type { Slot } from '../types'
 import type { Backend, NewPlace } from './backend'
 import { emptyShared, store } from './backend'
 import { loginToEmail, toPlaces, toProfiles, toReviews, type PlaceRow, type ProfileRow, type ReviewRow } from './places'
@@ -7,12 +8,13 @@ const RU: [RegExp, string][] = [
   [/Invalid login credentials/i, 'Неверный логин или пароль.'],
   [/Email not confirmed/i, 'Аккаунт не подтверждён: в Supabase у пользователя должно стоять Auto Confirm.'],
   [/duplicate key|row-level security/i, 'Этот профиль уже занят.'],
+  [/permission denied/i, 'База не пускает без входа: выполните supabase/open-access.sql в SQL Editor Supabase.'],
   [/Failed to fetch|NetworkError/i, 'Нет связи с сервером. Проверьте интернет.'],
 ]
 const human = (e: { message: string }) => new Error(RU.find(([re]) => re.test(e.message))?.[1] ?? e.message)
 const check = <T,>(r: { data: T; error: { message: string } | null } | { data: unknown; error: { message: string } }) => { if (r.error) throw human(r.error); return r.data as T }
 
-export function supabaseBackend(url: string, key: string): Backend {
+export function supabaseBackend(url: string, key: string, open = false): Backend {
   const sb = createClient(url, key)
   const s = store(emptyShared)
 
@@ -29,6 +31,9 @@ export function supabaseBackend(url: string, key: string): Backend {
     channel && sb.removeChannel(channel); channel = null
     if (!session) { s.set({ ...emptyShared, ready: true }); return }
     s.set({ user: { id: session.user.id, email: session.user.email ?? '' } })
+    await live()
+  }
+  async function live() {
     await loadAll()
     s.set({ ready: true })
     // the other person's changes arrive live: reload just the table that changed
@@ -37,12 +42,25 @@ export function supabaseBackend(url: string, key: string): Backend {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => { load[t]().catch(() => {}) })
     channel.subscribe()
   }
-  sb.auth.getSession().then(({ data }) => onSession(data.session))
-  sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') onSession(session) })
+  const pick = (slot: Slot | null) => {
+    try { slot ? localStorage.setItem('slot', slot) : localStorage.removeItem('slot') } catch { /* storage may be blocked */ }
+    s.set({ user: slot ? { id: '', email: '', slot } : null })
+  }
+  if (open) {
+    let saved: string | null = null
+    try { saved = localStorage.getItem('slot') } catch { /* ignore */ }
+    pick(saved === 'a' || saved === 'b' ? saved : null)
+    live()
+  } else {
+    sb.auth.getSession().then(({ data }) => onSession(data.session))
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') onSession(session) })
+  }
 
-  const me = () => s.get().user?.id
+  const me = () => s.get().user?.id || undefined
   return {
     demo: false,
+    open,
+    pick,
     get: s.get,
     subscribe: s.subscribe,
     async signIn(login, password) {
@@ -50,8 +68,11 @@ export function supabaseBackend(url: string, key: string): Backend {
       if (!email) throw new Error('Неверный логин или пароль.')
       check(await sb.auth.signInWithPassword({ email, password }))
     },
-    async signOut() { await sb.auth.signOut() },
-    async claim(slot, name) { check(await sb.from('profiles').insert({ slot, name, user_id: me() })); await load.profiles(); await loadAll() },
+    async signOut() { if (open) pick(null); else await sb.auth.signOut() },
+    async claim(slot, name) {
+      if (open) { check(await sb.from('profiles').upsert({ slot, name })); await load.profiles(); pick(slot); return }
+      check(await sb.from('profiles').insert({ slot, name, user_id: me() })); await loadAll()
+    },
     async saveReview(place, slot, r) {
       check(await sb.from('reviews').upsert({ place, slot, user_id: me(), stars: r.r, body: r.t, visited: r.d, updated_at: new Date().toISOString() }))
       await load.reviews()

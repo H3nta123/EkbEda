@@ -32,6 +32,7 @@ describe('reviews', () => {
 it('maps profile and place rows defensively', () => {
   expect(toProfiles([{ slot: 'a', user_id: 'u1', name: ' Дима ' }, { slot: 'z', user_id: 'u2', name: 'X' }, { slot: 'b', user_id: 'u3', name: '  ' }]))
     .toEqual({ a: { uid: 'u1', name: 'Дима' }, b: null })
+  expect(toProfiles([{ slot: 'b', user_id: null, name: 'Аня' }]).b).toEqual({ uid: '', name: 'Аня' })
   expect(toPlaces([{ id: 'x1', name: 'Бар', kind: 'pub', address: null, lat: 56.8, lng: 60.6 }, { id: 'x2', name: '', kind: 'cafe', address: '', lat: 1, lng: 1 }]))
     .toEqual([{ id: 'ux1', n: 'Бар', c: 'cafe', a: '', y: 56.8, x: 60.6 }])
   expect(escapeHtml('<img src=x onerror="a">')).toBe('&#60;img src=x onerror=&#34;a&#34;&#62;')

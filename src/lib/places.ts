@@ -29,7 +29,7 @@ export function matches(p: Place, f: Filters, rev: Reviews, wish: Set<string>): 
 /* ---- rows from the database (constraints live in supabase/schema.sql; still checked here) ---- */
 
 export interface ReviewRow { place: string; slot: string; stars: number; body: string | null; visited: string | null }
-export interface ProfileRow { slot: string; user_id: string; name: string }
+export interface ProfileRow { slot: string; user_id: string | null; name: string }
 export interface PlaceRow { id: string; name: string; kind: string; address: string | null; lat: number; lng: number }
 
 const isSlot = (s: unknown): s is Slot => s === 'a' || s === 'b'
@@ -45,7 +45,8 @@ export function toReviews(rows: ReviewRow[]): Reviews {
 
 export function toProfiles(rows: ProfileRow[]): Profiles {
   const out: Profiles = { a: null, b: null }
-  for (const v of rows) if (isSlot(v.slot) && typeof v.user_id === 'string' && str(v.name).trim()) out[v.slot] = { uid: v.user_id, name: str(v.name, 20).trim() }
+  // user_id is null in open mode (no accounts)
+  for (const v of rows) if (isSlot(v.slot) && str(v.name).trim()) out[v.slot] = { uid: str(v.user_id), name: str(v.name, 20).trim() }
   return out
 }
 
