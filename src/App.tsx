@@ -5,12 +5,14 @@ import { PlaceDetail } from './components/PlaceDetail'
 import { YandexMap, type LatLng } from './components/YandexMap'
 import { Avatar, Icon, Mark } from './components/icons'
 import { useShared, type Backend } from './lib/backend'
+import { useTheme } from './lib/theme'
 import { KINDS, SLOT_COLOR, avg, matches, parsePlaces } from './lib/places'
 import type { Filters, Kind, Place, Slot } from './types'
 
 export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) {
   const shared = useShared(backend)
-  const { user, profiles, reviews, wish, custom } = shared
+  const { user, profiles, reviews, wish, again, custom } = shared
+  const [dark, setDark] = useTheme()
   const me = (['a', 'b'] as Slot[]).find(k => user && profiles[k]?.uid === user.id) ?? null
   const [base, setBase] = useState<Place[]>([])
   const [filters, setFilters] = useState<Filters>({ q: '', k: [], v: 'all' })
@@ -30,9 +32,9 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
   useEffect(() => { const t = setTimeout(() => setFilters(f => ({ ...f, q: query })), 150); return () => clearTimeout(t) }, [query])
 
   const all = useMemo(() => base.concat(custom), [base, custom])
-  const shown = useMemo(() => all.filter(p => matches(p, filters, reviews, wish)), [all, filters, reviews, wish])
+  const shown = useMemo(() => all.filter(p => matches(p, filters, reviews, wish, again)), [all, filters, reviews, wish, again])
   const selected = useMemo(() => all.find(p => p.id === sel) ?? null, [all, sel])
-  const byView = !filters.q && filters.v !== 'been' && filters.v !== 'wish'
+  const byView = !filters.q && (filters.v === 'all' || filters.v === 'new')
   const list = useMemo(() => {
     const inView = byView && view ? shown.filter(p => p.y >= view.b[0][0] && p.y <= view.b[1][0] && p.x >= view.b[0][1] && p.x <= view.b[1][1]) : shown
     if (filters.v === 'been') return [...inView].sort((x, y) => avg(reviews, y.id) - avg(reviews, x.id))
@@ -62,7 +64,7 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
 
   return (
     <>
-      <YandexMap apiKey={mapKey} places={me ? shown : all} reviews={reviews} wish={wish} selected={me ? selected : null} adding={adding === true}
+      <YandexMap apiKey={mapKey} places={me ? shown : all} reviews={reviews} wish={wish} again={again} selected={me ? selected : null} adding={adding === true}
         onPick={me ? pick : undefined} onView={onView} onMapClick={onMapClick} />
 
       {!me ? <Auth backend={backend} shared={shared} count={base.length} /> : <>
@@ -78,6 +80,9 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
           <div className="glass pointer-events-auto ml-auto flex h-13 items-center gap-1.5 rounded-2xl pr-1.5 pl-2">
             <span className="flex -space-x-3">{(['a', 'b'] as Slot[]).map(k => profiles[k] && <span key={k} className="rounded-full ring-[2.5px] ring-white dark:ring-ink"><Avatar name={profiles[k]!.name} color={SLOT_COLOR[k]} /></span>)}</span>
             <span className="hidden px-1.5 font-semibold md:inline">{profiles[me]?.name}</span>
+            <button className="btn min-h-10 bg-transparent px-2.5 text-stone-500 dark:bg-transparent" onClick={() => setDark(!dark)} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} title={dark ? 'Светлая тема' : 'Тёмная тема'}>
+              <Icon name={dark ? 'sun' : 'moon'} size={18} />
+            </button>
             <button className="btn min-h-10 bg-transparent px-3 text-sm text-stone-500 dark:bg-transparent" onClick={() => backend.signOut()} aria-label="Выйти"><Icon name="out" size={18} /><span className="hidden md:inline">Выйти</span></button>
           </div>
         </header>
@@ -86,8 +91,8 @@ export function App({ backend, mapKey }: { backend: Backend; mapKey?: string }) 
           md:inset-x-auto md:top-21 md:bottom-4 md:left-4 md:h-auto md:w-[420px] md:rounded-[28px] ${selected ? 'h-[74vh]' : 'h-[46vh]'}`}>
           <span className="mx-auto mt-2 block h-1.5 w-10 shrink-0 rounded-full bg-black/15 md:hidden dark:bg-white/20" aria-hidden="true" />
           {selected
-            ? <PlaceDetail key={selected.id} place={selected} me={me} backend={backend} reviews={reviews} wish={wish} profiles={profiles} onBack={() => setSel(null)} toast={toast} />
-            : <Home all={all} list={list} byView={byView} reviews={reviews} wish={wish} profiles={profiles} filters={filters} setFilters={setFilters} onPick={pick} onAdd={() => setAdding(true)} />}
+            ? <PlaceDetail key={selected.id} place={selected} me={me} backend={backend} reviews={reviews} wish={wish} again={again} profiles={profiles} onBack={() => setSel(null)} toast={toast} />
+            : <Home all={all} list={list} byView={byView} reviews={reviews} wish={wish} again={again} profiles={profiles} filters={filters} setFilters={setFilters} onPick={pick} onAdd={() => setAdding(true)} />}
         </section>
 
         {adding === true && <div className="fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-center font-semibold text-white shadow-xl md:top-24">Нажмите на карте, где находится место. Esc — отмена</div>}

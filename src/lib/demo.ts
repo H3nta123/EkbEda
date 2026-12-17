@@ -27,6 +27,7 @@ export function demoBackend(): Backend {
       s.set({ reviews: rv })
     },
     async setWish(place, _slot, on) { const w = new Set(s.get().wish); on ? w.add(place) : w.delete(place); s.set({ wish: w }) },
+    async setAgain(place, _slot, on) { const w = new Set(s.get().again); on ? w.add(place) : w.delete(place); s.set({ again: w }) },
     async addPlace(p) { const id = 'u' + newId(); s.set({ custom: [...s.get().custom, { id, ...p }] }); return id },
   }
 }

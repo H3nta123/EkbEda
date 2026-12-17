@@ -5,20 +5,20 @@ import type { Place, Profiles, Reviews, Slot } from '../types'
 import { Avatar, Icon } from './icons'
 
 interface Props {
-  place: Place; me: Slot; backend: Backend; reviews: Reviews; wish: Set<string>; profiles: Profiles
+  place: Place; me: Slot; backend: Backend; reviews: Reviews; wish: Set<string>; again: Set<string>; profiles: Profiles
   onBack: () => void; toast: (t: string) => void
 }
 
 const Star = ({ size = 24 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3L2.9 9.4l6.3-.8Z" /></svg>
 
 /** Mount with key={place.id}: the form starts from the saved review and survives the other person's live updates. */
-export function PlaceDetail({ place: p, me, backend, reviews, wish, profiles, onBack, toast }: Props) {
+export function PlaceDetail({ place: p, me, backend, reviews, wish, again, profiles, onBack, toast }: Props) {
   const mine = reviews[p.id]?.[me], them = other(me), theirs = reviews[p.id]?.[them]
   const [stars, setStars] = useState(mine?.r ?? 0)
   const [text, setText] = useState(mine?.t ?? '')
   const [date, setDate] = useState(mine?.d || today())
   const [busy, setBusy] = useState(false), [sure, setSure] = useState(false)
-  const a = avg(reviews, p.id), k = KINDS[p.c], wished = wish.has(p.id)
+  const a = avg(reviews, p.id), k = KINDS[p.c], wished = wish.has(p.id), back = again.has(p.id), been = !!reviews[p.id]
   const nm = (s: Slot) => profiles[s]?.name || '…'
 
   const act = async (f: () => Promise<void>, ok: string, fail: string) => {
@@ -52,10 +52,15 @@ export function PlaceDetail({ place: p, me, backend, reviews, wish, profiles, on
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button className={`btn ${wished ? 'bg-mal/12 text-mal dark:bg-mal/20' : ''}`} aria-pressed={wished} disabled={busy}
-            onClick={() => act(() => backend.setWish(p.id, me, !wished), '', 'Не удалось изменить список «Хотим»')}>
-            <Icon name="heart" /> {wished ? 'В списке «Хотим»' : 'Хотим сходить'}
-          </button>
+          {been
+            ? <button className={`btn ${back ? 'bg-rho/12 text-rho dark:bg-rho/20' : ''}`} aria-pressed={back} disabled={busy}
+                onClick={() => act(() => backend.setAgain(p.id, me, !back), back ? '' : 'Добавлено в «Вернуться»', 'Не удалось изменить список «Вернуться»')}>
+                <Icon name="again" /> {back ? 'Вернёмся сюда' : 'Хотим вернуться'}
+              </button>
+            : <button className={`btn ${wished ? 'bg-sun/20 text-amber-700 dark:text-sun' : ''}`} aria-pressed={wished} disabled={busy}
+                onClick={() => act(() => backend.setWish(p.id, me, !wished), '', 'Не удалось изменить список «Хотим»')}>
+                <Icon name="heart" /> {wished ? 'В списке «Хотим»' : 'Хотим сходить'}
+              </button>}
           <a className="btn" href={yandexUrl(p)} target="_blank" rel="noopener noreferrer"><Icon name="route" /> Маршрут</a>
         </div>
 

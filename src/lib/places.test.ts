@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avg, escapeHtml, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
+import { avg, escapeHtml, mark, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
 import type { Kind, Place } from '../types'
 
 const cafe: Place = { id: 'n1', n: 'Кофейня Утро', c: 'coffee', y: 56.8, x: 60.6, a: 'Вайнера 9' }
@@ -19,10 +19,20 @@ describe('reviews', () => {
     expect(avg(rev, 'n1')).toBe(4.5)
     expect(avg(rev, 'n9')).toBe(0)
   })
+  it('marks a place by how many of us reviewed it, wish and return lists', () => {
+    const none = new Set<string>()
+    expect(mark('n1', rev, none, none)).toBe('both')
+    expect(mark('n1', rev, none, new Set(['n1']))).toBe('again')
+    expect(mark('n3', { n3: { b: { r: 4, t: '', d: '' } } }, none, none)).toBe('one')
+    expect(mark('n9', rev, new Set(['n9']), new Set(['n9']))).toBe('wish') // "return" needs a visit first
+    expect(mark('n9', rev, none, none)).toBe('none')
+  })
   it('filters by visit status and searches review text', () => {
     const f = { q: '', k: [] as Kind[], v: 'been' as const }
     expect(matches(cafe, f, rev, new Set())).toBe(true)
     expect(matches(cafe, { ...f, v: 'new' }, rev, new Set())).toBe(false)
+    expect(matches(cafe, { ...f, v: 'again' }, rev, new Set(), new Set(['n1']))).toBe(true)
+    expect(matches(cafe, { ...f, v: 'again' }, rev, new Set(), new Set())).toBe(false)
     expect(matches(cafe, { ...f, v: 'all', q: 'РАФ' }, rev, new Set())).toBe(true)
     expect(matches(cafe, { ...f, v: 'all', k: ['rest'] }, rev, new Set())).toBe(false)
     expect(matches(cafe, { ...f, v: 'all', k: ['rest', 'coffee'] }, rev, new Set())).toBe(true)

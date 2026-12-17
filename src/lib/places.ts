@@ -1,11 +1,13 @@
-import type { Filters, Kind, Place, Profiles, Reviews, Slot } from '../types'
+import type { Filters, Kind, Mark, Place, Profiles, Reviews, Slot } from '../types'
 
 export const KINDS: Record<Kind, { one: string; many: string; color: string }> = {
   coffee: { one: 'Кофейня', many: 'Кофейни', color: '#a0623a' },
   cafe: { one: 'Кафе', many: 'Кафе', color: '#2b7d74' },
   rest: { one: 'Ресторан', many: 'Рестораны', color: '#6a54a8' },
 }
-export const SLOT_COLOR: Record<Slot, string> = { a: '#0f7a5f', b: '#f0416f' }
+export const SLOT_COLOR: Record<Slot, string> = { a: '#3d63dd', b: '#d6409f' }
+/** Map marker colours; also used by the legend in the panel */
+export const MARK_COLOR = { both: '#f0416f', one: '#12a37f', wish: '#f5a524', again: '#f0416f' } as const
 export const other = (s: Slot): Slot => (s === 'a' ? 'b' : 'a')
 const isKind = (k: unknown): k is Kind => typeof k === 'string' && k in KINDS
 const str = (v: unknown, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : '')
@@ -15,11 +17,20 @@ export function avg(rev: Reviews, id: string): number {
   return v.length ? v.reduce((a, b) => a + b) / v.length : 0
 }
 
-export function matches(p: Place, f: Filters, rev: Reviews, wish: Set<string>): boolean {
+export function mark(id: string, rev: Reviews, wish: Set<string>, again: Set<string>): Mark {
+  const n = (rev[id]?.a ? 1 : 0) + (rev[id]?.b ? 1 : 0)
+  if (n && again.has(id)) return 'again'
+  if (n === 2) return 'both'
+  if (n === 1) return 'one'
+  return wish.has(id) ? 'wish' : 'none'
+}
+
+export function matches(p: Place, f: Filters, rev: Reviews, wish: Set<string>, again: Set<string> = new Set()): boolean {
   if (f.k.length && !f.k.includes(p.c)) return false
   const been = !!rev[p.id]
   if (f.v === 'been' && !been) return false
   if (f.v === 'wish' && !wish.has(p.id)) return false
+  if (f.v === 'again' && !again.has(p.id)) return false
   if (f.v === 'new' && been) return false
   if (!f.q) return true
   const r = rev[p.id]

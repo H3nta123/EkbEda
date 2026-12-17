@@ -7,6 +7,7 @@ export interface Shared {
   profiles: Profiles
   reviews: Reviews
   wish: Set<string>
+  again: Set<string>                   // been there, want to go back
   custom: Place[]
   error: string
 }
@@ -25,10 +26,11 @@ export interface Backend {
   saveReview(place: string, slot: Slot, r: Review): Promise<void>
   deleteReview(place: string, slot: Slot): Promise<void>
   setWish(place: string, slot: Slot, on: boolean): Promise<void>
+  setAgain(place: string, slot: Slot, on: boolean): Promise<void>
   addPlace(p: NewPlace, slot: Slot): Promise<string>
 }
 
-export const emptyShared: Shared = { ready: false, user: null, profiles: { a: null, b: null }, reviews: {}, wish: new Set(), custom: [], error: '' }
+export const emptyShared: Shared = { ready: false, user: null, profiles: { a: null, b: null }, reviews: {}, wish: new Set(), again: new Set(), custom: [], error: '' }
 
 /** Tiny observable state shared by both backends. */
 export function store(initial: Shared) {

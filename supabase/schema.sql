@@ -25,6 +25,12 @@ create table public.wish (
   created_at timestamptz not null default now()
 );
 
+create table public.again (            -- been there, want to go back
+  place      text primary key,
+  slot       text not null references public.profiles (slot) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
 create table public.custom_places (
   id         uuid primary key default gen_random_uuid(),
   name       text not null check (char_length(name) between 1 and 80),
@@ -46,14 +52,16 @@ grant usage on schema public to authenticated;
 grant select, insert, update          on public.profiles      to authenticated;
 grant select, insert, update, delete  on public.reviews       to authenticated;
 grant select, insert, delete          on public.wish          to authenticated;
+grant select, insert, delete          on public.again         to authenticated;
 grant select, insert                  on public.custom_places to authenticated;
-revoke all on public.profiles, public.reviews, public.wish, public.custom_places from anon;
+revoke all on public.profiles, public.reviews, public.wish, public.again, public.custom_places from anon;
 revoke execute on function public.my_slot() from public, anon;
 grant  execute on function public.my_slot() to authenticated;
 
 alter table public.profiles      enable row level security;
 alter table public.reviews       enable row level security;
 alter table public.wish          enable row level security;
+alter table public.again         enable row level security;
 alter table public.custom_places enable row level security;
 
 -- profiles: any signed-in account may see who took which slot (the claim screen needs it) and take a free one for itself
@@ -71,8 +79,11 @@ create policy "delete own"     on public.reviews for delete to authenticated usi
 create policy "members read"   on public.wish for select to authenticated using (public.my_slot() is not null);
 create policy "members add"    on public.wish for insert to authenticated with check (slot = public.my_slot());
 create policy "members remove" on public.wish for delete to authenticated using (public.my_slot() is not null);
+create policy "members read"   on public.again for select to authenticated using (public.my_slot() is not null);
+create policy "members add"    on public.again for insert to authenticated with check (slot = public.my_slot());
+create policy "members remove" on public.again for delete to authenticated using (public.my_slot() is not null);
 create policy "members read"   on public.custom_places for select to authenticated using (public.my_slot() is not null);
 create policy "members add"    on public.custom_places for insert to authenticated with check (slot = public.my_slot());
 
 -- live updates when the other person saves something
-alter publication supabase_realtime add table public.profiles, public.reviews, public.wish, public.custom_places;
+alter publication supabase_realtime add table public.profiles, public.reviews, public.wish, public.again, public.custom_places;

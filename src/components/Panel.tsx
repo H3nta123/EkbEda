@@ -1,21 +1,24 @@
 import { useState } from 'react'
-import { KINDS, SLOT_COLOR, avg, plural, score } from '../lib/places'
+import { KINDS, MARK_COLOR, SLOT_COLOR, avg, mark, plural, score } from '../lib/places'
 import type { Filters, Kind, Place, Profiles, Reviews, Slot, Visit } from '../types'
 import { Avatar, Icon } from './icons'
 
 interface Props {
-  all: Place[]; list: Place[]; byView: boolean; reviews: Reviews; wish: Set<string>; profiles: Profiles
+  all: Place[]; list: Place[]; byView: boolean; reviews: Reviews; wish: Set<string>; again: Set<string>; profiles: Profiles
   filters: Filters; setFilters: (f: Filters) => void; onPick: (id: string) => void; onAdd: () => void
 }
 const PAGE = 40
 
-export function Home({ all, list, byView, reviews, wish, profiles, filters, setFilters, onPick, onAdd }: Props) {
+export function Home({ all, list, byView, reviews, wish, again, profiles, filters, setFilters, onPick, onAdd }: Props) {
   const [more, setMore] = useState(PAGE)
-  const n = all.length, been = all.filter(p => reviews[p.id]).length, wishing = all.filter(p => wish.has(p.id) && !reviews[p.id]).length
+  const who = (id: string) => (reviews[id]?.a ? 1 : 0) + (reviews[id]?.b ? 1 : 0)
+  const n = all.length, both = all.filter(p => who(p.id) === 2).length, one = all.filter(p => who(p.id) === 1).length
+  const wishing = all.filter(p => mark(p.id, reviews, wish, again) === 'wish').length, been = both + one
   const stars = (k: Slot) => Object.values(reviews).map(r => r[k]?.r ?? 0).filter(x => x > 0)
   const set = (f: Partial<Filters>) => { setMore(PAGE); setFilters({ ...filters, ...f }) }
   const empty = filters.v === 'been' ? ['Пока ни одного отзыва', 'Откройте любое место и поставьте оценку.']
     : filters.v === 'wish' ? ['Список «Хотим» пуст', 'Отмечайте места сердечком, чтобы не забыть.']
+    : filters.v === 'again' ? ['Пока некуда возвращаться', 'В карточке места, где вы уже были, нажмите «Хотим вернуться».']
     : ['Здесь ничего не нашлось', 'Сдвиньте карту или измените поиск.']
 
   return (
@@ -28,9 +31,15 @@ export function Home({ all, list, byView, reviews, wish, profiles, filters, setF
           {been ? `мест мы уже попробовали${wishing ? `, и ещё ${wishing} ${plural(wishing, 'ждёт', 'ждут', 'ждут')} нас` : ''}` : 'Выберите место на карте и сходите туда вдвоём'}
         </p>
         <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-black/6 dark:bg-white/8" aria-hidden="true">
-          <i className="bg-rho transition-[width] duration-700" style={{ width: `${n ? been / n * 100 : 0}%` }} />
-          <i className="bg-mal transition-[width] duration-700" style={{ width: `${n ? wishing / n * 100 : 0}%` }} />
+          {([[both, MARK_COLOR.both], [one, MARK_COLOR.one], [wishing, MARK_COLOR.wish]] as const).map(([v, c], i) =>
+            <i key={i} className="transition-[width] duration-700" style={{ width: `${n ? v / n * 100 : 0}%`, background: c }} />)}
         </div>
+        <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-500" aria-label="Что значат цвета на карте">
+          <li className="flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: MARK_COLOR.both }} />были оба · {both}</li>
+          <li className="flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: MARK_COLOR.one }} />отзыв от одного · {one}</li>
+          <li className="flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: MARK_COLOR.wish }} />хотим · {wishing}</li>
+          <li className="flex items-center gap-1.5"><span style={{ color: MARK_COLOR.again }}><Icon name="again" size={13} /></span>вернуться · {again.size}</li>
+        </ul>
         <div className="mt-4 hidden grid-cols-2 gap-2 md:grid">
           {(['a', 'b'] as Slot[]).map(k => {
             const v = stars(k), nm = profiles[k]?.name || 'Пока никого'
@@ -61,7 +70,7 @@ export function Home({ all, list, byView, reviews, wish, profiles, filters, setF
           })}
         </div>
         <div className="seg" role="group" aria-label="Статус">
-          {([['all', 'Все'], ['been', 'Были'], ['wish', 'Хотим'], ['new', 'Не были']] as [Visit, string][]).map(([v, t]) => (
+          {([['all', 'Все'], ['been', 'Были'], ['wish', 'Хотим'], ['again', 'Вернуться'], ['new', 'Не были']] as [Visit, string][]).map(([v, t]) => (
             <button key={v} aria-pressed={filters.v === v} onClick={() => set({ v })}>{t}</button>))}
         </div>
       </div>
@@ -84,7 +93,7 @@ export function Home({ all, list, byView, reviews, wish, profiles, filters, setF
                   <small className="block truncate text-[13px] text-stone-500">{[KINDS[p.c].one, p.k, p.a].filter(Boolean).join(', ')}</small>
                 </span>
                 {a ? <span className="text-lg font-extrabold text-rho">{score(a)}</span>
-                  : wish.has(p.id) ? <span className="rounded-full bg-mal/12 px-2.5 py-1 text-xs font-bold text-mal">хотим</span> : null}
+                  : wish.has(p.id) ? <span className="rounded-full bg-sun/20 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-sun">хотим</span> : null}
               </button>)
           })}
           {list.length > more && <button className="btn mx-auto mt-2 flex" onClick={() => setMore(more + PAGE)}>Показать ещё</button>}

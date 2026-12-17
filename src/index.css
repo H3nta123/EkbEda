@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* theme is chosen in the app (html.dark), not taken from the system */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
   --color-ink: #18201d;
@@ -23,7 +26,7 @@
     @apply bg-white/85 backdrop-blur-xl backdrop-saturate-150 dark:bg-[#18201d]/88;
     box-shadow: 0 24px 60px -24px rgb(24 32 29 / .5), 0 0 0 1px rgb(24 32 29 / .06);
   }
-  @media (prefers-color-scheme: dark) { .glass { box-shadow: 0 24px 60px -24px #000, 0 0 0 1px rgb(255 255 255 / .08); } }
+  .dark .glass { box-shadow: 0 24px 60px -24px #000, 0 0 0 1px rgb(255 255 255 / .08); }
   .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-black/5 px-4 font-semibold transition-colors hover:bg-black/10 disabled:cursor-default disabled:opacity-50 dark:bg-white/8 dark:hover:bg-white/14; }
   .btn-pri { @apply bg-rho text-white hover:bg-rho-deep dark:bg-rho dark:hover:bg-rho-deep; }
   .field { @apply w-full rounded-2xl border border-black/10 bg-white px-4 py-3 outline-none transition focus:border-rho focus:ring-4 focus:ring-rho/15 dark:border-white/12 dark:bg-white/5; }
@@ -31,17 +34,7 @@
   .seg > button { @apply min-h-9 flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-stone-500 transition aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm dark:text-stone-400 dark:aria-pressed:bg-white/14 dark:aria-pressed:text-white; }
 }
 
-/* Yandex map: score pins for places we've been (template layout, see YandexMap.tsx) */
-.ypin {
-  position: absolute; left: -6px; bottom: 0; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px;
-  border-radius: 19px 19px 19px 5px; background: var(--color-rho); color: #fff; font: 800 14px var(--font-sans);
-  border: 2.5px solid #fff; box-shadow: 0 6px 16px -4px rgb(240 65 111 / .7); white-space: nowrap; cursor: pointer;
-}
-.ypin.new { background: #fff; color: var(--color-ink); border-color: var(--color-rho); }
-.ypin.sel { background: var(--color-ink); color: #fff; box-shadow: 0 0 0 7px rgb(240 65 111 / .35); }
 .ymap [class*="copyrights-pane"] { opacity: .8; }
-@media (prefers-color-scheme: dark) {
-  /* Yandex 2.1 has no night scheme: invert the tiles only, markers keep their colours */
-  .ymap [class*="ground-pane"] { filter: invert(.92) hue-rotate(180deg) saturate(.55) brightness(.95); }
-}
+/* Yandex 2.1 has no night scheme: invert the tiles only, markers keep their colours */
+.dark .ymap [class*="ground-pane"] { filter: invert(.92) hue-rotate(180deg) saturate(.55) brightness(.95); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

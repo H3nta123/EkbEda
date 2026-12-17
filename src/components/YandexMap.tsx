@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { KINDS, avg, escapeHtml, score } from '../lib/places'
-import { kindSvg } from './icons'
+import { KINDS, MARK_COLOR, escapeHtml, mark } from '../lib/places'
 import type { Place, Reviews } from '../types'
 
 /* Yandex Maps JS API 2.1 has no published types; this file is the only place that touches it. */
@@ -23,22 +22,35 @@ const svgIcon = (size: number, body: string) => ({
   iconLayout: 'default#image', iconImageSize: [size, size], iconImageOffset: [-size / 2, -size / 2],
   iconImageHref: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>`),
 })
-const DOTS = Object.fromEntries(Object.entries(KINDS).map(([k, v]) =>
-  [k, svgIcon(16, `<circle cx="8" cy="8" r="6" fill="${v.color}" stroke="#fff" stroke-width="2"/>`)])) as Record<keyof typeof KINDS, object>
-const WISH = svgIcon(24, '<circle cx="12" cy="12" r="9" fill="#fff" stroke="#0f7a5f" stroke-width="4"/><path d="M12 16.5s-4-2.5-4-5.6a2.2 2.2 0 0 1 4-1.4 2.2 2.2 0 0 1 4 1.4c0 3.1-4 5.6-4 5.6Z" fill="#0f7a5f"/>')
+const dot = (fill: string, r = 6) => `<circle cx="12" cy="12" r="${r}" fill="${fill}" stroke="#fff" stroke-width="2.5"/>`
+const ICON = {
+  none: (c: string) => dot(c, 5.5),
+  one: () => dot(MARK_COLOR.one, 7),
+  both: () => dot(MARK_COLOR.both, 7),
+  wish: () => `<circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 17.5s-5-3-5-7a2.6 2.6 0 0 1 5-1.6 2.6 2.6 0 0 1 5 1.6c0 4-5 7-5 7Z" fill="${MARK_COLOR.wish}"/>`,
+  again: () => dot(MARK_COLOR.again, 9) + '<path d="M15.2 9.6a4 4 0 1 0 .8 3.2M15.6 7v2.9h-2.9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+}
+const SEL = '<circle cx="12" cy="12" r="11" fill="none" stroke="#18201d" stroke-width="2"/>'
+const icons = new Map<string, object>()
+/** One cached data-URI icon per (mark, kind colour, selected): Yandex reuses the image across hundreds of points. */
+function iconFor(m: keyof typeof ICON, color: string, sel: boolean) {
+  const key = m + color + sel
+  if (!icons.has(key)) icons.set(key, svgIcon(sel ? 34 : 24, `<g transform="scale(${sel ? 34 / 24 : 1})">${ICON[m](color)}${sel ? SEL : ''}</g>`))
+  return icons.get(key)!
+}
 
 export type LatLng = [number, number]
 interface Props {
   apiKey?: string
-  places: Place[]; reviews: Reviews; wish: Set<string>; selected: Place | null; adding?: boolean
+  places: Place[]; reviews: Reviews; wish: Set<string>; again: Set<string>; selected: Place | null; adding?: boolean
   onPick?: (id: string) => void
   onView?: (bounds: [LatLng, LatLng], center: LatLng) => void
   onMapClick?: (at: LatLng) => void
 }
 
-export function YandexMap({ apiKey, places, reviews, wish, selected, adding, onPick, onView, onMapClick }: Props) {
+export function YandexMap({ apiKey, places, reviews, wish, again, selected, adding, onPick, onView, onMapClick }: Props) {
   const el = useRef<HTMLDivElement>(null)
-  const [api, setApi] = useState<{ ym: Y; map: Y; om: Y; pins: Y; Pin: Y } | null>(null)
+  const [api, setApi] = useState<{ map: Y; om: Y } | null>(null)
   const [error, setError] = useState('')
   const cb = useRef({ onPick, onView, onMapClick })
   cb.current = { onPick, onView, onMapClick }
@@ -53,42 +65,32 @@ export function YandexMap({ apiKey, places, reviews, wish, selected, adding, onP
       map.controls.add('geolocationControl', { position: { right: 16, top: 160 } })
       const om = new ym.ObjectManager({ clusterize: false })
       om.objects.events.add('click', (e: Y) => cb.current.onPick?.(e.get('objectId')))
-      const pins = new ym.GeoObjectCollection()
-      map.geoObjects.add(om).add(pins)
-      // label is a score or one of our constant kind icons, never user text
-      const Pin = ym.templateLayoutFactory.createClass('<div class="ypin {{ properties.cls }}">{{ properties.label|raw }}</div>')
+      map.geoObjects.add(om)
       const view = () => cb.current.onView?.(map.getBounds(), map.getCenter())
       map.events.add('boundschange', view)
       map.events.add('click', (e: Y) => cb.current.onMapClick?.(e.get('coords')))
       view()
-      setApi({ ym, map, om, pins, Pin })
+      setApi({ map, om })
     }).catch(e => setError(e.message))
     return () => { dead = true; map?.destroy() }
   }, [apiKey])
 
   useEffect(() => {
     if (!api) return
-    const { ym, om, pins, Pin } = api
-    om.removeAll()
-    om.add({
+    const order = { none: 0, wish: 1, one: 2, both: 3, again: 4 }
+    api.om.removeAll()
+    api.om.add({
       type: 'FeatureCollection',
-      features: places.filter(p => !reviews[p.id] && p.id !== selected?.id).map(p => ({
-        type: 'Feature', id: p.id, geometry: { type: 'Point', coordinates: [p.y, p.x] },
-        properties: { hintContent: escapeHtml(p.n) },
-        options: wish.has(p.id) ? WISH : DOTS[p.c],
-      })),
+      features: places.map(p => {
+        const m = mark(p.id, reviews, wish, again), sel = p.id === selected?.id
+        return {
+          type: 'Feature', id: p.id, geometry: { type: 'Point', coordinates: [p.y, p.x] },
+          properties: { hintContent: escapeHtml(p.n) },
+          options: { ...iconFor(m, KINDS[p.c].color, sel), zIndex: sel ? 1000 : order[m] * 100 },
+        }
+      }),
     })
-    pins.removeAll()
-    for (const p of places) {
-      if (!reviews[p.id] && p.id !== selected?.id) continue
-      const a = avg(reviews, p.id), sel = p.id === selected?.id
-      const pm = new ym.Placemark([p.y, p.x],
-        { hintContent: escapeHtml(p.n), cls: `${sel ? 'sel' : ''} ${a ? '' : 'new'}`, label: a ? score(a) : kindSvg(p.c) },
-        { iconLayout: Pin, iconShape: { type: 'Rectangle', coordinates: [[-6, -42], [52, 0]] }, zIndex: sel ? 3000 : 2000 })
-      pm.events.add('click', () => cb.current.onPick?.(p.id))
-      pins.add(pm)
-    }
-  }, [api, places, reviews, wish, selected])
+  }, [api, places, reviews, wish, again, selected])
 
   useEffect(() => {
     if (!api || !selected) return

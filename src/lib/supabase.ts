@@ -22,6 +22,7 @@ export function supabaseBackend(url: string, key: string): Backend {
     profiles: async () => s.set({ profiles: toProfiles(check(await sb.from('profiles').select('slot,user_id,name')) as ProfileRow[]) }),
     reviews: async () => s.set({ reviews: toReviews(check(await sb.from('reviews').select('place,slot,stars,body,visited')) as ReviewRow[]) }),
     wish: async () => s.set({ wish: new Set((check(await sb.from('wish').select('place')) as { place: string }[]).map(r => r.place)) }),
+    again: async () => s.set({ again: new Set((check(await sb.from('again').select('place')) as { place: string }[]).map(r => r.place)) }),
     custom_places: async () => s.set({ custom: toPlaces(check(await sb.from('custom_places').select('id,name,kind,address,lat,lng')) as PlaceRow[]) }),
   }
   const loadAll = () => Promise.all(Object.values(load).map(f => f())).catch(e => s.set({ error: e.message }))
@@ -62,6 +63,10 @@ export function supabaseBackend(url: string, key: string): Backend {
     async setWish(place, slot, on) {
       check(on ? await sb.from('wish').upsert({ place, slot }) : await sb.from('wish').delete().eq('place', place))
       await load.wish()
+    },
+    async setAgain(place, slot, on) {
+      check(on ? await sb.from('again').upsert({ place, slot }) : await sb.from('again').delete().eq('place', place))
+      await load.again()
     },
     async addPlace(p: NewPlace, slot) {
       const row = check(await sb.from('custom_places').insert({ name: p.n, kind: p.c, address: p.a, lat: p.y, lng: p.x, slot }).select('id').single()) as { id: string }

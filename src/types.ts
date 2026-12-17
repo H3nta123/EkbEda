@@ -7,6 +7,8 @@ export interface Review { r: number; t: string; d: string }
 export type Reviews = Record<string, Partial<Record<Slot, Review>>>
 export interface Profile { uid: string; name: string }
 export type Profiles = Record<Slot, Profile | null>
-export type Visit = 'all' | 'been' | 'wish' | 'new'
+export type Visit = 'all' | 'been' | 'wish' | 'again' | 'new'
+/** How a place shows on the map: again = been and want to return; both/one = how many of us left a review */
+export type Mark = 'again' | 'both' | 'one' | 'wish' | 'none'
 /** k: the kinds to show; empty means all of them. */
 export interface Filters { q: string; k: Kind[]; v: Visit }

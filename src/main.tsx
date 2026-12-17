@@ -5,6 +5,9 @@ import './index.css'
 import { App } from './App'
 import { demoBackend } from './lib/demo'
 import { supabaseBackend } from './lib/supabase'
+import { applyTheme, savedDark } from './lib/theme'
+
+applyTheme(savedDark())
 
 const env = import.meta.env
 const backend = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY
