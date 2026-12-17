@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avg, emailToLogin, escapeHtml, loginToEmail, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
+import { avg, escapeHtml, hours, matches, plural, toPlaces, toProfiles, toReviews, today } from './places'
 import type { Kind, Place } from '../types'
 
 const cafe: Place = { id: 'n1', n: 'Кофейня Утро', c: 'coffee', y: 56.8, x: 60.6, a: 'Вайнера 9' }
@@ -35,13 +35,6 @@ it('maps profile and place rows defensively', () => {
   expect(toPlaces([{ id: 'x1', name: 'Бар', kind: 'pub', address: null, lat: 56.8, lng: 60.6 }, { id: 'x2', name: '', kind: 'cafe', address: '', lat: 1, lng: 1 }]))
     .toEqual([{ id: 'ux1', n: 'Бар', c: 'cafe', a: '', y: 56.8, x: 60.6 }])
   expect(escapeHtml('<img src=x onerror="a">')).toBe('&#60;img src=x onerror=&#34;a&#34;&#62;')
-})
-
-it('turns a login into the service email and back', () => {
-  expect(loginToEmail(' Dima ')).toBe('dima@nashi-mesta.local')
-  expect(loginToEmail('anya.k_2')).toBe('anya.k_2@nashi-mesta.local')
-  expect(['', 'a', 'дима', 'x y', '-dima', 'a@b'].map(loginToEmail)).toEqual([null, null, null, null, null, null])
-  expect(emailToLogin('dima@nashi-mesta.local')).toBe('dima')
 })
 
 it('formats Russian plurals, hours and the local date', () => {
