@@ -40,6 +40,17 @@ create table public.custom_places (
 create function public.my_slot() returns text language sql stable security definer set search_path = public
 as $$ select slot from public.profiles where user_id = auth.uid() $$;
 
+-- Projects created with "Grant API access to new tables automatically" off expose nothing by default:
+-- give signed-in users table access explicitly (the policies below still decide which rows). Anonymous visitors get none.
+grant usage on schema public to authenticated;
+grant select, insert, update          on public.profiles      to authenticated;
+grant select, insert, update, delete  on public.reviews       to authenticated;
+grant select, insert, delete          on public.wish          to authenticated;
+grant select, insert                  on public.custom_places to authenticated;
+revoke all on public.profiles, public.reviews, public.wish, public.custom_places from anon;
+revoke execute on function public.my_slot() from public, anon;
+grant  execute on function public.my_slot() to authenticated;
+
 alter table public.profiles      enable row level security;
 alter table public.reviews       enable row level security;
 alter table public.wish          enable row level security;
