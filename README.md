@@ -29,13 +29,13 @@ npm run build     # → dist/
 2. **Supabase** (supabase.com, бесплатный проект):
    - SQL Editor → вставить `supabase/schema.sql` → Run;
    - Authentication → URL Configuration → Site URL: адрес сайта;
-   - Project Settings → API: скопировать Project URL и ключ `anon public`.
+   - Project Settings → API Keys и Data API: скопировать Project URL (Data API) и Publishable key (`sb_publishable_…`, не secret!).
    - По желанию: Authentication → Sign In / Providers → Email → выключить «Confirm email»,
      тогда регистрация пройдёт без письма.
 3. **GitHub:** создать репозиторий, отправить туда этот проект (ветку `main`), затем
    - Settings → Pages → Source: **GitHub Actions**;
    - Settings → Secrets and variables → Actions → **Variables**: `VITE_YANDEX_MAPS_KEY`,
-     `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+     `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
    После каждого пуша в `main` сайт пересобирается сам (`.github/workflows/deploy.yml`).
 4. Каждый из вас открывает сайт, создаёт аккаунт и вводит своё имя. Третий человек
    зарегистрироваться сможет, но внутрь не попадёт: профилей только два.

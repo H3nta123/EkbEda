@@ -7,8 +7,8 @@ import { demoBackend } from './lib/demo'
 import { supabaseBackend } from './lib/supabase'
 
 const env = import.meta.env
-const backend = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY
-  ? supabaseBackend(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
+const backend = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY
+  ? supabaseBackend(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY)
   : demoBackend()
 
 createRoot(document.getElementById('root')!).render(
