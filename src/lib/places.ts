@@ -80,6 +80,14 @@ export function longDate(s: string) {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s)
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
+/** Supabase signs in by email; we sign in by login. Each login maps to a fixed service address nobody receives mail at. */
+export const LOGIN_DOMAIN = 'nashi-mesta.local'
+export function loginToEmail(login: string): string | null {
+  const l = login.trim().toLowerCase()
+  return /^[a-z0-9][a-z0-9._-]{1,31}$/.test(l) ? `${l}@${LOGIN_DOMAIN}` : null
+}
+export const emailToLogin = (email: string) => email.replace('@' + LOGIN_DOMAIN, '')
+
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 export const yandexUrl = (p: Place) =>
   `https://yandex.ru/maps/?ll=${p.x},${p.y}&z=18&text=${encodeURIComponent(`${p.n}${p.a ? ', ' + p.a : ''}, Екатеринбург`)}`

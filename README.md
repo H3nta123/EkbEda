@@ -1,12 +1,12 @@
 # Наши места — трекер кафе Екатеринбурга
 
-Сайт для двоих: все кафе, кофейни и рестораны города на Яндекс Карте, вход по почте,
+Сайт для двоих: все кафе, кофейни и рестораны города на Яндекс Карте, вход по логину и паролю,
 у каждого своя оценка и отзыв, общий список «Хотим сходить».
 
 ## Стек
 
 Vite + React 19 + TypeScript, Tailwind CSS 4, Яндекс Карты JS API 2.1, Supabase (вход и база), Vitest.
-Без ключей Supabase сайт работает в демо-режиме: войти можно с любой почтой, данные живут до перезагрузки.
+Без ключей Supabase сайт работает в демо-режиме: войти можно с любым логином, данные живут до перезагрузки.
 
 ```
 npm install
@@ -28,17 +28,21 @@ npm run build     # → dist/
    (для GitHub Pages это `ВАШ-ЛОГИН.github.io`). Бесплатный тариф даёт 100 загрузок карты в сутки.
 2. **Supabase** (supabase.com, бесплатный проект):
    - SQL Editor → вставить `supabase/schema.sql` → Run;
-   - Authentication → URL Configuration → Site URL: адрес сайта;
-   - Project Settings → API Keys и Data API: скопировать Project URL (Data API) и Publishable key (`sb_publishable_…`, не secret!).
-   - По желанию: Authentication → Sign In / Providers → Email → выключить «Confirm email»,
-     тогда регистрация пройдёт без письма.
+   - Project Settings → API Keys и Data API: скопировать Project URL (Data API) и Publishable key (`sb_publishable_…`, не secret!);
+   - Authentication → Sign In / Providers: выключить **Allow new users to sign up** — регистрации с сайта нет;
+   - Authentication → Users → **Add user → Create new user**, дважды, для каждого из вас:
+     Email `ЛОГИН@nashi-mesta.local` (логин латиницей: буквы, цифры, `.` `_` `-`), пароль,
+     галочка **Auto Confirm User**. На сайте вводится только логин, `@nashi-mesta.local` дописывается сам:
+     Supabase умеет входить только по почте, писем туда не уходит.
 3. **GitHub:** создать репозиторий, отправить туда этот проект (ветку `main`), затем
    - Settings → Pages → Source: **GitHub Actions**;
    - Settings → Secrets and variables → Actions → **Variables**: `VITE_YANDEX_MAPS_KEY`,
      `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
    После каждого пуша в `main` сайт пересобирается сам (`.github/workflows/deploy.yml`).
-4. Каждый из вас открывает сайт, создаёт аккаунт и вводит своё имя. Третий человек
-   зарегистрироваться сможет, но внутрь не попадёт: профилей только два.
+4. Каждый из вас входит своим логином и при первом входе вводит имя. Других аккаунтов нет,
+   а профилей в базе только два, так что третий человек не попадёт внутрь, даже если аккаунт как-то появится.
+   Письма восстановления пароля не дойдут (почта ненастоящая): пароли храните в менеджере паролей.
+   Не удаляйте пользователя в Supabase — его профиль и отзывы удалятся вместе с ним.
 
 ## Данные (OpenStreetMap, © участники OSM, ODbL)
 

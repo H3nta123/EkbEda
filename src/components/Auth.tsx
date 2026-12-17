@@ -1,12 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Backend, Shared } from '../lib/backend'
-import { SLOT_COLOR } from '../lib/places'
+import { SLOT_COLOR, emailToLogin } from '../lib/places'
 import type { Slot } from '../types'
 import { Avatar, Mark } from './icons'
 
 interface Props { backend: Backend; shared: Shared; count: number }
 
-/** Sign in, then (first time only) take one of the two profiles. A third account can sign up but never gets in. */
+/** Sign in with one of the two accounts made in the Supabase dashboard, then (first time only) give your name. */
 export function Auth({ backend, shared, count }: Props) {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-ink/55 backdrop-blur-[3px] dark:bg-black/65">
@@ -25,7 +25,7 @@ export function Auth({ backend, shared, count }: Props) {
           {!shared.ready ? <p className="text-stone-500">Подключаемся…</p>
             : !shared.user ? <SignIn backend={backend} />
             : <Claim backend={backend} shared={shared} />}
-          {backend.demo && <p className="mt-5 rounded-2xl bg-sun/20 px-4 py-3 text-sm text-ink dark:text-stone-100">Демо-режим: ключи Supabase не заданы, поэтому подойдёт любая почта, а данные пропадут после перезагрузки.</p>}
+          {backend.demo && <p className="mt-5 rounded-2xl bg-sun/20 px-4 py-3 text-sm text-ink dark:text-stone-100">Демо-режим: ключи Supabase не заданы, поэтому подойдёт любой логин латиницей, а данные пропадут после перезагрузки.</p>}
         </div>
       </div>
     </div>
@@ -40,32 +40,23 @@ function useSubmit() {
 const Err = ({ children }: { children: ReactNode }) => children ? <p role="alert" className="rounded-2xl bg-rho/12 px-4 py-3 text-sm font-semibold text-rho-deep dark:text-rho">{children}</p> : null
 
 function SignIn({ backend }: { backend: Backend }) {
-  const [mode, setMode] = useState<'in' | 'up'>('in'), [sent, setSent] = useState(false)
   const { busy, error, run } = useSubmit()
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const f = new FormData(e.currentTarget), email = String(f.get('email')).trim(), pw = String(f.get('password'))
-    run(async () => { if (mode === 'in') await backend.signIn(email, pw); else if (await backend.signUp(email, pw) === 'confirm') setSent(true) })
+    const f = new FormData(e.currentTarget)
+    run(() => backend.signIn(String(f.get('login')), String(f.get('password'))))
   }
-  if (sent) return (
-    <div className="grid gap-3">
-      <h2 className="text-2xl font-extrabold tracking-tight">Проверьте почту</h2>
-      <p className="text-stone-600 dark:text-stone-300">Мы отправили письмо со ссылкой. Откройте её, и вы вернётесь сюда уже со входом.</p>
-      <button className="btn justify-self-start" onClick={() => { setSent(false); setMode('in') }}>Я подтвердил(а), войти</button>
-    </div>
-  )
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <div className="seg" role="tablist">
-        <button type="button" role="tab" aria-pressed={mode === 'in'} aria-selected={mode === 'in'} onClick={() => setMode('in')}>Вход</button>
-        <button type="button" role="tab" aria-pressed={mode === 'up'} aria-selected={mode === 'up'} onClick={() => setMode('up')}>Первый раз здесь</button>
-      </div>
-      <label className="grid gap-1.5 text-sm font-semibold">Почта<input className="field" id="email" name="email" type="email" required autoComplete="email" /></label>
+      <h2 className="text-2xl font-extrabold tracking-tight">Вход</h2>
+      <label className="grid gap-1.5 text-sm font-semibold">Логин
+        <input className="field" id="login" name="login" required autoComplete="username" autoCapitalize="none" spellCheck={false} />
+      </label>
       <label className="grid gap-1.5 text-sm font-semibold">Пароль
-        <input className="field" id="password" name="password" type="password" required minLength={6} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
+        <input className="field" id="password" name="password" type="password" required autoComplete="current-password" />
       </label>
       <Err>{error}</Err>
-      <button className="btn btn-pri min-h-12 text-base" disabled={busy}>{mode === 'in' ? 'Войти' : 'Создать аккаунт'}</button>
+      <button className="btn btn-pri min-h-12 text-base" disabled={busy}>Войти</button>
     </form>
   )
 }
@@ -83,7 +74,7 @@ function Claim({ backend, shared }: { backend: Backend; shared: Shared }) {
     <div className="grid gap-4">
       <h2 className="text-2xl font-extrabold tracking-tight">{free.length ? 'Как вас зовут?' : 'Сайт уже занят'}</h2>
       <p className="text-stone-600 dark:text-stone-300">
-        {free.length ? 'Имя увидит второй человек рядом с вашими оценками. Профиль привяжется к этой почте.' : 'Оба профиля принадлежат другим аккаунтам: этот сайт только для двоих.'}
+        {free.length ? 'Имя увидит второй человек рядом с вашими оценками. Профиль привяжется к этому логину.' : 'Оба профиля принадлежат другим аккаунтам: этот сайт только для двоих.'}
       </p>
       {taken.map(k => (
         <div key={k} className="flex items-center gap-3 rounded-2xl bg-black/4 p-3 dark:bg-white/6">
@@ -98,7 +89,7 @@ function Claim({ backend, shared }: { backend: Backend; shared: Shared }) {
         </form>
       ))}
       <Err>{error}</Err>
-      <button className="btn justify-self-start bg-transparent px-0 text-stone-500 hover:bg-transparent dark:bg-transparent" onClick={() => backend.signOut()}>Выйти из {shared.user?.email}</button>
+      <button className="btn justify-self-start bg-transparent px-0 text-stone-500 hover:bg-transparent dark:bg-transparent" onClick={() => backend.signOut()}>Выйти из {emailToLogin(shared.user?.email ?? '')}</button>
     </div>
   )
 }

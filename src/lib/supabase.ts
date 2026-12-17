@@ -1,13 +1,11 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import type { Backend, NewPlace } from './backend'
 import { emptyShared, store } from './backend'
-import { toPlaces, toProfiles, toReviews, type PlaceRow, type ProfileRow, type ReviewRow } from './places'
+import { loginToEmail, toPlaces, toProfiles, toReviews, type PlaceRow, type ProfileRow, type ReviewRow } from './places'
 
 const RU: [RegExp, string][] = [
-  [/Invalid login credentials/i, 'Неверная почта или пароль.'],
-  [/already registered/i, 'Такая почта уже зарегистрирована. Войдите.'],
-  [/Password should be/i, 'Пароль слишком короткий: нужно не меньше 6 символов.'],
-  [/Email not confirmed/i, 'Почта не подтверждена. Откройте письмо от Supabase.'],
+  [/Invalid login credentials/i, 'Неверный логин или пароль.'],
+  [/Email not confirmed/i, 'Аккаунт не подтверждён: в Supabase у пользователя должно стоять Auto Confirm.'],
   [/duplicate key|row-level security/i, 'Этот профиль уже занят.'],
   [/Failed to fetch|NetworkError/i, 'Нет связи с сервером. Проверьте интернет.'],
 ]
@@ -47,10 +45,10 @@ export function supabaseBackend(url: string, key: string): Backend {
     demo: false,
     get: s.get,
     subscribe: s.subscribe,
-    async signIn(email, password) { check(await sb.auth.signInWithPassword({ email, password })) },
-    async signUp(email, password) {
-      const d = check(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }))
-      return d.session ? 'ok' : 'confirm'
+    async signIn(login, password) {
+      const email = loginToEmail(login)
+      if (!email) throw new Error('Неверный логин или пароль.')
+      check(await sb.auth.signInWithPassword({ email, password }))
     },
     async signOut() { await sb.auth.signOut() },
     async claim(slot, name) { check(await sb.from('profiles').insert({ slot, name, user_id: me() })); await load.profiles(); await loadAll() },

@@ -1,6 +1,6 @@
 import type { Backend } from './backend'
 import { emptyShared, store } from './backend'
-import { newId } from './places'
+import { loginToEmail, newId } from './places'
 
 /** Runs the whole site without keys: one fake account, data kept in memory until reload. For a first look and for testing. */
 export function demoBackend(): Backend {
@@ -10,8 +10,12 @@ export function demoBackend(): Backend {
     demo: true,
     get: s.get,
     subscribe: s.subscribe,
-    async signIn(email) { await wait(); s.set({ user: { id: 'demo-' + email, email } }) },
-    async signUp(email) { await wait(); s.set({ user: { id: 'demo-' + email, email } }); return 'ok' },
+    async signIn(login) {
+      await wait()
+      const email = loginToEmail(login)
+      if (!email) throw new Error('Логин: латиница, цифры, точка, дефис или подчёркивание, от 2 символов.')
+      s.set({ user: { id: 'demo-' + email, email } })
+    },
     async signOut() { s.set({ user: null }) },
     async claim(slot, name) {
       const { profiles, user } = s.get()

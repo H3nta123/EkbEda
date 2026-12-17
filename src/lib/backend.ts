@@ -17,9 +17,8 @@ export interface Backend {
   demo: boolean
   get(): Shared
   subscribe(cb: () => void): () => void
-  signIn(email: string, password: string): Promise<void>
-  /** Resolves 'confirm' when the project asks new accounts to confirm their email first. */
-  signUp(email: string, password: string): Promise<'ok' | 'confirm'>
+  /** Accounts are created by hand in the Supabase dashboard: there is no sign-up on the site. */
+  signIn(login: string, password: string): Promise<void>
   signOut(): Promise<void>
   claim(slot: Slot, name: string): Promise<void>
   saveReview(place: string, slot: Slot, r: Review): Promise<void>
