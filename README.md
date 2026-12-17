@@ -33,7 +33,7 @@ npm run build     # → dist/
    - По желанию: Authentication → Sign In / Providers → Email → выключить «Confirm email»,
      тогда регистрация пройдёт без письма.
 3. **GitHub:** создать репозиторий, отправить туда этот проект (ветку `main`), затем
-   - Settings → Pages → Source: **GitHub Actions**;
+   - Settings → Pages → Source: **Deploy from a branch**, ветка `gh-pages`, папка `/ (root)` (ветка появится после первой сборки);
    - Settings → Secrets and variables → Actions → **Variables**: `VITE_YANDEX_MAPS_KEY`,
      `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
    После каждого пуша в `main` сайт пересобирается сам (`.github/workflows/deploy.yml`).

@@ -1,4 +1,6 @@
-# Builds the site and publishes it to GitHub Pages on every push to main.
+# Builds the site and pushes the result to the gh-pages branch on every push to main.
+# GitHub Pages serves that branch (Settings → Pages → Source: Deploy from a branch → gh-pages, / (root)).
+# A plain branch push instead of the Pages artifact API: on this repo deploy-pages could not fetch the artifact.
 # Keys come from repository variables (Settings → Secrets and variables → Actions → Variables).
 # They are public in the built JS anyway; the Yandex key is protected by its HTTP referer list, Supabase by row-level security.
 name: Deploy
@@ -9,9 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -20,9 +20,6 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -36,9 +33,13 @@ jobs:
           VITE_YANDEX_MAPS_KEY: ${{ vars.VITE_YANDEX_MAPS_KEY }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
-      - id: pages
-        uses: actions/deploy-pages@v4
+      - name: Push dist to gh-pages
+        working-directory: dist
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Deploy ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
