@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Наши места в Екатеринбурге</title>
+<meta name="claude:search" content="Трекер кафе, ресторанов и кофеен Екатеринбурга для двоих. Отмечайте места на карте города, ставьте каждый свою оценку звёздами и пишите комментарии. Винно-розовое оформление с векторной картой улиц и прудов, список мест с поиском и фильтрами. Похоже на личный гид или дневник гастро-свиданий.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6f4,#1a0b10);--ink:light-dark(#2b0d16,#fbe9ec);--mute:light-dark(#7d5560,#c49aa5);--card:light-dark(#fff,#26121a);--line:light-dark(#f0d6d6,#3d1d28);--wine:#4a0f22;--blush:#ffc9d3;--sun:#ffb21e;--land:light-dark(#f6e4de,#221016)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,.num{font-family:Unbounded,Manrope,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--line);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+textarea{min-height:90px;resize:vertical}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+
+header{background:var(--wine);color:#fff;padding:18px max(3vw,16px);display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center}
+header h1{font-size:clamp(26px,3.4vw,40px);flex:1 1 280px}
+header h1 small{display:block;font:600 15px Manrope,sans-serif;color:var(--blush);margin-top:6px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px}
+.stats div{display:grid}.stats .num{font-size:28px;color:var(--sun)}.stats span{font-size:13px;color:var(--blush)}
+.who{display:flex;gap:4px;align-items:center;background:#ffffff1a;border-radius:999px;padding:4px}
+.who button{background:none;color:#fff;font-weight:700}.who button[aria-pressed=true]{background:var(--blush);color:var(--wine)}
+.who .ed{padding:0 12px;color:var(--blush)}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
+#mapw{position:relative;min-height:420px}
+#map{position:absolute;inset:0;background:var(--land)}
+#add{position:absolute;z-index:500;left:16px;bottom:22px;background:var(--sun);color:#2b0d16;box-shadow:0 6px 20px #4a0f2255;font-size:16px;padding:0 22px}
+#add.on{background:var(--wine);color:#fff}
+#hint{position:absolute;z-index:500;left:50%;top:14px;transform:translateX(-50%);background:var(--wine);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;display:none;white-space:nowrap}
+#mapw.adding #hint{display:block}#mapw.adding .leaflet-container{cursor:crosshair}
+.lbl{font:700 12px Manrope,sans-serif;color:light-dark(#9a6b76,#a57f8a);white-space:nowrap;text-shadow:0 0 3px var(--land),0 0 3px var(--land);pointer-events:none;transform:translate(-50%,-50%);width:max-content!important;height:auto!important}
+.pin{width:auto!important;height:auto!important;background:none;border:0}
+.pin b{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:17px 17px 17px 4px;background:var(--c);color:#fff;font:700 13px Manrope,sans-serif;border:2.5px solid #fff;box-shadow:0 3px 10px #0005;transform:translate(0,-100%)}
+.pin.sel b{outline:3px solid var(--sun);transform:translate(0,-100%) scale(1.18)}
+.leaflet-container{font-family:Manrope,sans-serif}
+
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.tools{padding:16px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 14px;font-size:14px;background:var(--card);border:1.5px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
+#list{overflow-y:auto;flex:1;padding:8px 10px 20px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-radius:18px;padding:12px;min-height:auto;font-weight:400}
+.it:hover,.it.sel{background:var(--card)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.it strong{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small,.mute{color:var(--mute);font-size:14px}
+.sc{font:700 20px Unbounded,sans-serif;color:light-dark(var(--wine),var(--blush))}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}
+.empty h2{font-size:22px;color:var(--ink);margin-bottom:10px}
+
+#det{overflow-y:auto;flex:1;padding:18px;display:none}
+aside.d #det{display:block}aside.d #list,aside.d .tools{display:none}
+#det h2{font-size:28px;margin:10px 0 6px}
+.tag{display:inline-block;background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.rv{background:var(--card);border-radius:20px;padding:16px;margin-top:14px;display:grid;gap:10px;border:1.5px solid var(--line)}
+.rv.mine{border-color:var(--sun)}
+.rv h3{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.rv p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.stars{display:flex;gap:2px}
+.stars button{background:none;min-height:40px;min-width:40px;padding:0;font-size:28px;line-height:1;color:var(--line)}
+.stars button.on{color:var(--sun)}
+.stars.ro button{min-height:0;min-width:0;font-size:20px;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pri{background:var(--wine);color:#fff}
+.bad{background:#c0263d;color:#fff}
+.back{background:none;padding:0 6px;color:var(--mute)}
+.big{font:700 34px Unbounded,sans-serif;color:var(--sun)}
+
+dialog{border:0;border-radius:24px;padding:22px;width:min(460px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#2b0d16aa}
+dialog form{display:grid;gap:14px}
+dialog h2{font-size:22px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#msg{background:var(--sun);color:#2b0d16;padding:10px 16px;font-weight:600;display:none}
+
+@media(max-width:820px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:58vh auto}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ body{height:auto}html{height:auto}
+ #list,#det{overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Наши места<small>Кафе, рестораны и кофейни Екатеринбурга, где мы были вдвоём</small></h1>
+ <div class="stats" id="stats"></div>
+ <div class="who" role="group" aria-label="Кто сейчас отмечает">
+  <button id="wa" aria-pressed="true">Он</button><button id="wb" aria-pressed="false">Она</button>
+  <button class="ed" id="rename" aria-label="Переименовать">Имена</button>
+ </div>
+</header>
+<div id="msg" role="status"></div>
+<main>
+ <div id="mapw">
+  <div id="map" aria-label="Карта Екатеринбурга"></div>
+  <div id="hint">Нажмите на карте, где находится место</div>
+  <button id="add">+ Отметить место</button>
+ </div>
+ <aside id="side">
+  <div class="tools">
+   <input id="q" type="search" placeholder="Поиск по названию, адресу, отзыву" aria-label="Поиск">
+   <div class="chips" id="types"></div>
+   <div class="chips" id="sorts"></div>
+  </div>
+  <div id="list"><div class="empty">Загружаем ваши места…</div></div>
+  <div id="det"></div>
+ </aside>
+</main>
+
+<dialog id="dlg">
+ <form id="f" method="dialog">
+  <h2 id="ft">Новое место</h2>
+  <label>Название<input id="f-name" required maxlength="80" placeholder="Например, Кофейня на Вайнера"></label>
+  <div class="two">
+   <label>Тип<select id="f-type"></select></label>
+   <label>Дата визита<input id="f-date" type="date" required></label>
+  </div>
+  <label>Адрес<input id="f-addr" maxlength="120" placeholder="Улица, дом"></label>
+  <div id="f-mine" class="rv mine">
+   <h3>Моя оценка</h3>
+   <div class="stars" id="f-stars"></div>
+   <label>Комментарий<textarea id="f-com" maxlength="1500" placeholder="Что понравилось, что заказали, вернёмся ли"></textarea></label>
+  </div>
+  <div class="row"><button class="pri" id="f-ok" value="ok">Сохранить</button><button type="button" id="f-no">Отмена</button></div>
+ </form>
+</dialog>
+
+<dialog id="ndlg">
+ <form id="nf" method="dialog">
+  <h2>Как вас зовут</h2>
+  <div class="two"><label>Первый<input id="n-a" maxlength="20" required></label><label>Вторая<input id="n-b" maxlength="20" required></label></div>
+  <div class="row"><button class="pri" value="ok">Сохранить</button><button type="button" id="n-no">Отмена</button></div>
+ </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="map.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const T={coffee:['Кофейня','#c2410c'],cafe:['Кафе','#0f7d8f'],rest:['Ресторан','#9d1747'],bar:['Бар','#4f3bb3'],other:['Другое','#6b5a5f']};
+const S={date:'Недавние',best:'Лучшие',name:'По алфавиту'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''};
+const avg=p=>{const v=[p.ra,p.rb].filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b)/v.length:0};
+const f1=x=>x?x.toFixed(1).replace('.',','):'—';
+let places=[],names={a:'Он',b:'Она'},sel=null,adding=false,pending=null,editId=null,db=null;
+let me='a';try{me=localStorage.getItem('who')==='b'?'b':'a'}catch(e){}
+const st={q:'',t:'all',s:'date'};
+const other=()=>me==='a'?'b':'a';
+const msg=t=>{$('msg').textContent=t;$('msg').style.display=t?'block':'none'};
+
+/* map */
+const map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:18,maxBounds:[[56.69,60.36],[56.98,60.88]],maxBoundsViscosity:.8}).setView([56.835,60.612],12);
+map.attributionControl.setPrefix(false).addAttribution('Карта: © участники OpenStreetMap');
+const dec=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push([a[i]/1e4,a[i+1]/1e4]);return r};
+const E=window.EKB||{w:[],r:[],t:[],s:[],m:[],l:[]};
+const lay={w:L.polygon(E.w.map(dec),{stroke:false,fillOpacity:1,interactive:false}).addTo(map),
+ r:L.polyline(E.r.map(dec),{weight:3,interactive:false}).addTo(map),
+ t:L.polyline(E.t.map(dec),{weight:1.4,interactive:false}).addTo(map),
+ s:L.polyline(E.s.map(dec),{weight:2.4,interactive:false}).addTo(map),
+ m:L.polyline(E.m.map(dec),{weight:4,interactive:false}).addTo(map)};
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const paint=()=>{const P=dark()?{w:'#1c3b52',r:'#2b5a75',t:'#3a1d27',s:'#52293a',m:'#8a3a50'}:{w:'#a6d6ea',r:'#86c4dc',t:'#fffaf8',s:'#ffffff',m:'#ffd88a'};
+ lay.w.setStyle({fillColor:P.w});for(const k of['r','t','s','m'])lay[k].setStyle({color:P[k]})};
+paint();
+const themeObs=new MutationObserver(paint);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
+const labels=L.layerGroup(E.l.map(([n,a,b])=>L.marker([a,b],{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:esc(n)})})));
+const lblZoom=()=>map.getZoom()>=12?labels.addTo(map):labels.remove();
+map.on('zoomend',lblZoom);lblZoom();
+const pins=L.layerGroup().addTo(map);
+
+map.on('click',e=>{if(!adding)return;pending=e.latlng;setAdding(false);openForm(null)});
+const setAdding=v=>{adding=v;$('mapw').classList.toggle('adding',v);$('add').classList.toggle('on',v);$('add').textContent=v?'Отмена':'+ Отметить место'};
+$('add').onclick=()=>{if(!db){msg('Сохранять места можно, когда база подключена — откройте страницу на claude.ai, войдя в аккаунт.');return}setAdding(!adding)};
+
+/* stars widget */
+const stars=(id,v,ro)=>`<div class="stars${ro?' ro':''}" ${id?`id="${id}"`:''} data-v="${v||0}" role="${ro?'img':'group'}" aria-label="${ro?`Оценка ${v||0} из 5`:'Оценка'}">`+[1,2,3,4,5].map(n=>ro?`<span class="${n<=v?'on':''}" style="color:var(${n<=v?'--sun':'--line'})">★</span>`:`<button type="button" data-n="${n}" class="${n<=v?'on':''}" aria-label="${n} из 5" aria-pressed="${n===+v}">★</button>`).join('')+'</div>';
+document.addEventListener('click',e=>{const b=e.target.closest('.stars:not(.ro) button');if(!b)return;const w=b.parentNode,n=+b.dataset.n;w.dataset.v=n;
+ w.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',+x.dataset.n<=n);x.setAttribute('aria-pressed',+x.dataset.n===n)})});
+
+/* render */
+const matches=p=>(st.t==='all'||p.type===st.t)&&(!st.q||[p.name,p.addr,p.ca,p.cb].join(' ').toLowerCase().includes(st.q));
+const sorted=()=>places.filter(matches).sort(st.s==='best'?(a,b)=>avg(b)-avg(a):st.s==='name'?(a,b)=>a.name.localeCompare(b.name,'ru'):(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
+function render(){
+ $('wa').textContent=names.a;$('wb').textContent=names.b;
+ $('wa').setAttribute('aria-pressed',me==='a');$('wb').setAttribute('aria-pressed',me==='b');
+ const ra=places.filter(p=>p.ra>0),rb=places.filter(p=>p.rb>0),best=[...places].sort((a,b)=>avg(b)-avg(a))[0];
+ const m=a=>a.length?a.reduce((s,p)=>s+p,0)/a.length:0;
+ $('stats').innerHTML=[[places.length,'мест посетили'],[f1(m(ra.map(p=>p.ra))),'средняя у '+esc(names.a)],[f1(m(rb.map(p=>p.rb))),'средняя у '+esc(names.b)]].map(([n,t])=>`<div><span class="num">${n}</span><span>${t}</span></div>`).join('')+(best&&avg(best)?`<div><span class="num" style="font-size:18px;padding-top:6px">${esc(best.name)}</span><span>наш фаворит</span></div>`:'');
+ $('types').innerHTML=[['all','Все'],...Object.entries(T).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<button data-t="${k}" aria-pressed="${st.t===k}">${n}</button>`).join('');
+ $('sorts').innerHTML=Object.entries(S).map(([k,n])=>`<button data-s="${k}" aria-pressed="${st.s===k}">${n}</button>`).join('');
+ const L2=sorted();
+ $('list').innerHTML=L2.length?L2.map(p=>{const t=T[p.type]||T.other;return `<button class="it${p.id===sel?' sel':''}" data-id="${esc(p.id)}" style="--c:${t[1]}"><span class="dot"></span><span><strong>${esc(p.name)}</strong><small>${t[0]}${p.addr?' · '+esc(p.addr):''} · ${fmt(p.date)}</small></span><span class="sc">${f1(avg(p))}</span></button>`}).join('')
+  :places.length?'<div class="empty">Ничего не нашлось. Попробуйте другой запрос или фильтр.</div>'
+  :db?'<div class="empty"><h2>Здесь появятся ваши свидания</h2>Нажмите «+ Отметить место», ткните в точку на карте — и поставьте первую оценку.</div>':'';
+ pins.clearLayers();
+ for(const p of places.filter(matches)){const t=T[p.type]||T.other;
+  L.marker([p.lat,p.lng],{icon:L.divIcon({className:'pin'+(p.id===sel?' sel':''),html:`<b style="--c:${t[1]}">${f1(avg(p))}</b>`}),title:p.name,zIndexOffset:p.id===sel?1000:0})
+   .on('click',()=>open(p.id)).addTo(pins)}
+ renderDet();
+}
+function renderDet(){
+ const p=places.find(x=>x.id===sel);$('side').classList.toggle('d',!!p);if(!p)return;
+ const t=T[p.type]||T.other;
+ const rv=k=>{const mine=k===me,s=p['r'+k]||0,c=p['c'+k]||'';
+  return mine?`<div class="rv mine"><h3>${esc(names[k])} (это вы)</h3>${stars('d-stars',s)}<textarea id="d-com" maxlength="1500" aria-label="Ваш комментарий" placeholder="Ваш комментарий">${esc(c)}</textarea><button class="pri" id="d-save">Сохранить мою оценку</button></div>`
+   :`<div class="rv"><h3>${esc(names[k])}${stars('',s,true)}</h3><p class="${c?'':'mute'}">${c?esc(c):s?'Без комментария':'Ещё не оценила(а)'}</p></div>`};
+ $('det').innerHTML=`<button class="back" id="d-back">← Все места</button>
+  <h2>${esc(p.name)}</h2><span class="tag" style="--c:${t[1]}">${t[0]}</span>
+  <p class="mute">${p.addr?esc(p.addr)+'<br>':''}Были ${fmt(p.date)}</p>
+  <div><span class="big">${f1(avg(p))}</span> <span class="mute">общая оценка</span></div>
+  ${rv(me)}${rv(other())}
+  <div class="row"><button id="d-edit">Изменить место</button><button id="d-del">Удалить</button></div>`;
+}
+function open(id){sel=id;render();const p=places.find(x=>x.id===id);if(p)map.flyTo([p.lat,p.lng],Math.max(map.getZoom(),15),{duration:.6})}
+
+/* events */
+$('q').oninput=e=>{st.q=e.target.value.trim().toLowerCase();render()};
+$('types').onclick=e=>{const b=e.target.closest('button');if(b){st.t=b.dataset.t;render()}};
+$('sorts').onclick=e=>{const b=e.target.closest('button');if(b){st.s=b.dataset.s;render()}};
+$('list').onclick=e=>{const b=e.target.closest('.it');if(b)open(b.dataset.id)};
+const who=k=>{me=k;try{localStorage.setItem('who',k)}catch(e){}render()};
+$('wa').onclick=()=>who('a');$('wb').onclick=()=>who('b');
+$('det').onclick=async e=>{const id=e.target.id,p=places.find(x=>x.id===sel);if(!p)return;
+ if(id==='d-back'){sel=null;render()}
+ if(id==='d-save'){const s=+$('d-stars').dataset.v;if(!s){msg('Поставьте хотя бы одну звезду.');return}
+  e.target.disabled=true;try{await db.doc('places/'+p.id).update({['r'+me]:s,['c'+me]:$('d-com').value.trim()});msg('')}catch(err){msg('Не удалось сохранить: '+err.message);e.target.disabled=false}}
+ if(id==='d-edit')openForm(p);
+ if(id==='d-del'){if(e.target.dataset.ok){try{await db.doc('places/'+p.id).delete();sel=null;render()}catch(err){msg('Не удалось удалить: '+err.message)}}
+  else{e.target.dataset.ok=1;e.target.textContent='Точно удалить?';e.target.className='bad'}}};
+
+/* add / edit form */
+$('f-type').innerHTML=Object.entries(T).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function openForm(p){editId=p?p.id:null;
+ $('ft').textContent=p?'Изменить место':'Новое место';
+ $('f-name').value=p?p.name:'';$('f-type').value=p?p.type:'coffee';$('f-addr').value=p?p.addr||'':'';$('f-date').value=p?p.date:today();
+ $('f-mine').style.display=p?'none':'';$('f-stars').outerHTML=stars('f-stars',0);$('f-com').value='';
+ $('dlg').showModal();$('f-name').focus()}
+$('f-no').onclick=()=>$('dlg').close();
+$('f').onsubmit=async e=>{e.preventDefault();
+ const d={name:$('f-name').value.trim(),type:$('f-type').value,addr:$('f-addr').value.trim(),date:$('f-date').value};
+ if(!d.name||!d.date)return;
+ $('f-ok').disabled=true;
+ try{if(editId)await db.doc('places/'+editId).update(d);
+  else{const id=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'');
+   const s=+$('f-stars').dataset.v;
+   sel=id;
+   await db.doc('places/'+id).set({...d,lat:+pending.lat.toFixed(6),lng:+pending.lng.toFixed(6),ts:Date.now(),by:me,ra:0,rb:0,ca:'',cb:'',['r'+me]:s,['c'+me]:$('f-com').value.trim()})}
+  $('dlg').close();$('f').reset();msg('')}
+ catch(err){msg('Не удалось сохранить: '+err.message)}
+ $('f-ok').disabled=false};
+
+/* names */
+$('rename').onclick=()=>{$('n-a').value=names.a;$('n-b').value=names.b;$('ndlg').showModal()};
+$('n-no').onclick=()=>$('ndlg').close();
+$('nf').onsubmit=async e=>{e.preventDefault();const n={a:$('n-a').value.trim()||'Он',b:$('n-b').value.trim()||'Она'};
+ $('ndlg').close();if(!db){names=n;render();return}
+ try{await db.doc('config/names').set(n)}catch(err){msg('Не удалось сохранить имена: '+err.message)}};
+
+/* data */
+render();
+const slow=setTimeout(()=>{msg('Данные долго не загружаются. Проверьте интернет и обновите страницу.')},10000);
+const use=window.claude?.use;
+if(!use){clearTimeout(slow);msg('Откройте страницу на claude.ai, чтобы видеть и сохранять общие места.');$('list').innerHTML=''}
+else use('db').then(d=>{
+ if(!d){clearTimeout(slow);msg('Войдите в аккаунт Claude, чтобы видеть и сохранять места.');$('list').innerHTML='';return}
+ db=d;
+ db.collection('places').onSnapshot(s=>{clearTimeout(slow);msg('');
+  places=s.docs.map(x=>({...x.data(),id:x.id})).filter(p=>typeof p.lat==='number'&&typeof p.lng==='number'&&p.name);
+  const f=document.activeElement;if(f&&f.id==='d-com')return; // don't wipe a comment being typed
+  render()},err=>{clearTimeout(slow);msg('Ошибка загрузки: '+err.message)});
+ db.doc('config/names').onSnapshot(s=>{if(s.exists){const n=s.data();names={a:String(n.a||'Он'),b:String(n.b||'Она')};render()}});
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
